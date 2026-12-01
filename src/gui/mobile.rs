@@ -89,8 +89,18 @@ pub fn render_mobile(
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     if let Some(notice) = state.notices.last() {
-                        components::notice(ui, &notice.text, notice.error);
-                        ui.add_space(8.0);
+                        let opacity = notice.opacity();
+                        if opacity > 0.0 {
+                            ui.scope(|ui| {
+                                ui.set_opacity(opacity);
+                                components::notice(ui, &notice.text, notice.error);
+                            });
+                            ui.add_space(8.0);
+                            if opacity < 1.0 {
+                                ui.ctx()
+                                    .request_repaint_after(std::time::Duration::from_millis(60));
+                            }
+                        }
                     }
                     match state.page {
                         Page::Overview => pages::render_overview(state, cx, ui, actions),

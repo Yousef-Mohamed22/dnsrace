@@ -130,17 +130,17 @@ fn current_dns_card(
             if let Some(system) = &state.system {
                 let mut details = Vec::new();
                 if let Some(interface) = &system.interface {
-                    details.push(i18n::fill("on {}", &[interface]));
+                    details.push(i18n::fill_raw("on {}", &[interface]));
                 }
                 if let Some(source) = &system.source {
-                    details.push(i18n::fill("via {}", &[source]));
+                    details.push(i18n::fill_raw("via {}", &[source]));
                 }
                 if let Some(matched) = state.recommendation().current {
-                    details.push(i18n::fill("matched {}", &[&matched.label]));
+                    details.push(i18n::fill_raw("matched {}", &[&matched.label]));
                 }
                 if !details.is_empty() {
                     ui.label(
-                        crate::i18n::rich(details.join(" · "))
+                        crate::i18n::rich_visual(details.join(" · "))
                             .size(12.0)
                             .color(tokens.muted),
                     );
@@ -242,14 +242,8 @@ fn profile_card(
         });
         // Keep the counts on their own line: beside two touch-sized buttons they wrap
         // mid-phrase on a 360 dp phone.
-        ui.label(
-            crate::i18n::rich(i18n::fill(
-                "{} selected · {} available",
-                &[&selected, &visible],
-            ))
-            .size(12.0)
-            .color(tokens.muted),
-        );
+        let counts = i18n::fill("{} selected · {} available", &[&selected, &visible]);
+        ui.label(crate::i18n::rich(counts).size(12.0).color(tokens.muted));
         ui.add_space(4.0);
         i18n::horizontal_wrapped(ui, |ui| {
             let favorites = state.favourites_in_catalog();
@@ -343,6 +337,9 @@ fn recommendation_card(
         } else {
             i18n::horizontal(ui, |ui| {
                 i18n::vertical(ui, |ui| {
+                    // Reserve room for the latency column. Without this the name block takes the
+                    // whole row and "Latency" / "26.7 ms" split one character per line.
+                    ui.set_max_width((ui.available_width() - 112.0).max(120.0));
                     ui.label(crate::i18n::rich(&overall.label).size(22.0).strong());
                     ui.label(
                         crate::i18n::rich(&overall.endpoint)
@@ -353,13 +350,21 @@ fn recommendation_card(
                 });
                 ui.with_layout(i18n::trailing_layout(Align::Center), |ui| {
                     i18n::vertical(ui, |ui| {
-                        ui.label(crate::i18n::rich("Latency").size(11.0).color(tokens.muted));
-                        ui.label(
-                            crate::i18n::rich(format!("{:.1} ms", overall.score))
-                                .monospace()
-                                .size(26.0)
-                                .strong()
-                                .color(tokens.accent),
+                        ui.add(
+                            egui::Label::new(
+                                crate::i18n::rich("Latency").size(11.0).color(tokens.muted),
+                            )
+                            .wrap_mode(egui::TextWrapMode::Extend),
+                        );
+                        ui.add(
+                            egui::Label::new(
+                                crate::i18n::rich(format!("{:.1} ms", overall.score))
+                                    .monospace()
+                                    .size(26.0)
+                                    .strong()
+                                    .color(tokens.accent),
+                            )
+                            .wrap_mode(egui::TextWrapMode::Extend),
                         );
                     });
                 });
@@ -562,9 +567,9 @@ fn progress_card(
             );
         });
         let profile = result.profile.map_or("Custom", Profile::label);
-        let mut detail = i18n::fill("Profile: {}", &[&profile]);
+        let mut detail = i18n::fill_raw("Profile: {}", &[&profile]);
         if let Some(depth) = result.depth {
-            detail.push_str(&i18n::fill(
+            detail.push_str(&i18n::fill_raw(
                 " · {} cached rounds · {} random lookups",
                 &[&depth.cached_rounds, &depth.random_lookups],
             ));
@@ -573,7 +578,7 @@ fn progress_card(
             detail.push_str(&format!(" · {data_center}"));
         }
         ui.label(
-            crate::i18n::rich(detail)
+            crate::i18n::rich_visual(detail)
                 .monospace()
                 .size(11.5)
                 .color(tokens.muted),
@@ -604,11 +609,8 @@ fn results_card(
             card_heading(ui, Icon::Server, "Top results", tokens);
             ui.with_layout(i18n::trailing_layout(Align::Center), |ui| {
                 let measured = state.result.as_ref().map_or(0, |result| result.rows.len());
-                ui.label(
-                    crate::i18n::rich(i18n::fill("{} measured", &[&measured]))
-                        .size(12.0)
-                        .color(tokens.muted),
-                );
+                let label = i18n::fill("{} measured", &[&measured]);
+                ui.label(crate::i18n::rich(label).size(12.0).color(tokens.muted));
             });
         });
         ui.add_space(6.0);

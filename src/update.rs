@@ -387,7 +387,11 @@ fn sha256_file(path: &Path) -> Result<String, String> {
         }
         hasher.update(&buffer[..read]);
     }
-    Ok(format!("{:x}", hasher.finalize()))
+    let digest = hasher.finalize();
+    Ok(digest
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>())
 }
 
 fn extract_member(archive_path: &Path, ends_with: &str, target: &Path) -> Result<(), String> {
@@ -395,7 +399,7 @@ fn extract_member(archive_path: &Path, ends_with: &str, target: &Path) -> Result
     let mut archive = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
-        if entry.name().ends_with(ends_with) {
+        if entry.name().is_ok_and(|name| name.ends_with(ends_with)) {
             let mut output = fs::File::create(target).map_err(|error| error.to_string())?;
             std::io::copy(&mut entry, &mut output).map_err(|error| error.to_string())?;
             return Ok(());

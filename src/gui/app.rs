@@ -835,6 +835,7 @@ impl App {
         self.update_rx = Some(receiver);
         self.state.update.phase = super::state::UpdatePhase::Checking;
         self.state.update.error = None;
+        self.state.update.checked_at = None;
         update::spawn_check(self.cx.version.to_owned(), sender);
     }
 
@@ -868,6 +869,7 @@ impl App {
                     self.state.update.phase = super::state::UpdatePhase::UpToDate;
                     self.state.update.release = None;
                     self.state.update.progress = None;
+                    self.state.update.checked_at = Some(Instant::now());
                     keep = false;
                 }
                 Ok(UpdateEvent::Available(release)) => {

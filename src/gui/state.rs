@@ -4,6 +4,7 @@
 //! shells interchangeable and lets tests build a complete state without a window.
 
 use std::net::IpAddr;
+use std::time::{Duration, Instant};
 
 use crate::android::SafeArea;
 use crate::bench::Row;
@@ -63,11 +64,41 @@ impl ViewContext {
     }
 }
 
-/// A short message shown in the interface. `error` changes its tone, not its lifetime.
+/// A short message shown in the interface. `error` changes its tone, not its lifetime: successful
+/// notices fade out after a few seconds, failures stay until another action replaces them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Notice {
     pub text: String,
     pub error: bool,
+    pub shown_at: Instant,
+}
+
+/// How long a success notice stays at full opacity, then how long its fade takes.
+const NOTICE_HOLD: Duration = Duration::from_secs(4);
+const NOTICE_FADE: Duration = Duration::from_secs(2);
+
+/// Full opacity until `hold` has passed, then a linear fade over `fade`.
+pub fn fade_opacity(since: Instant, hold: Duration, fade: Duration) -> f32 {
+    let age = since.elapsed();
+    if age <= hold {
+        1.0
+    } else if age >= hold + fade {
+        0.0
+    } else {
+        let elapsed = age.saturating_sub(hold).as_secs_f32();
+        1.0 - (elapsed / fade.as_secs_f32()).clamp(0.0, 1.0)
+    }
+}
+
+impl Notice {
+    /// Success notices fade; failures remain readable until another notice replaces them.
+    pub fn opacity(&self) -> f32 {
+        if self.error {
+            1.0
+        } else {
+            fade_opacity(self.shown_at, NOTICE_HOLD, NOTICE_FADE)
+        }
+    }
 }
 
 /// The in-progress custom resolver form. Validation happens only when the user saves, so a
@@ -123,6 +154,16 @@ pub struct UpdateState {
     pub release: Option<ReleaseInfo>,
     pub progress: Option<(u64, Option<u64>)>,
     pub error: Option<String>,
+    /// When the last check answered "up to date", so the green line can fade like a notice.
+    pub checked_at: Option<Instant>,
+}
+
+impl UpdateState {
+    pub fn up_to_date_opacity(&self) -> f32 {
+        self.checked_at
+            .map(|since| fade_opacity(since, NOTICE_HOLD, NOTICE_FADE))
+            .unwrap_or(0.0)
+    }
 }
 
 /// Everything the interface knows and shows.
@@ -268,31 +309,30 @@ impl AppState {
     /// The catalogue after the current search and filter chips.
     pub fn visible_catalog(&self) -> Vec<&Candidate> {
         let needle = self.search.trim().to_lowercase();
-        self.catalog
-            .iter()
-            .filter(|candidate| {
-                let search_matches = needle.is_empty() || {
-                    let text = format!(
-                        "{} {} {} {}",
-                        candidate.provider,
-                        candidate.label,
-                        candidate.endpoint(),
-                        candidate.category.label()
-                    )
-                    .to_lowercase();
-                    text.contains(&needle)
-                };
-                search_matches
-                    && self
-                        .category_filter
-                        .is_none_or(|category| candidate.category == category)
-                    && self.kind_filter.is_none_or(|kind| candidate.kind() == kind)
-                    && self
-                        .family_filter
-                        .is_none_or(|family| family_matches(candidate, family))
-                    && (!self.favorites_only || self.settings.favorites.contains(&candidate.id))
-            })
-            .collect()
+        let mut visible = Vec::with_capacity(self.catalog.len());
+        visible.extend(self.catalog.iter().filter(|candidate| {
+            let search_matches = needle.is_empty() || {
+                let text = format!(
+                    "{} {} {} {}",
+                    candidate.provider,
+                    candidate.label,
+                    candidate.endpoint(),
+                    candidate.category.label()
+                )
+                .to_lowercase();
+                text.contains(&needle)
+            };
+            search_matches
+                && self
+                    .category_filter
+                    .is_none_or(|category| candidate.category == category)
+                && self.kind_filter.is_none_or(|kind| candidate.kind() == kind)
+                && self
+                    .family_filter
+                    .is_none_or(|family| family_matches(candidate, family))
+                && (!self.favorites_only || self.settings.favorites.contains(&candidate.id))
+        }));
+        visible
     }
 
     /// Selected resolvers that still exist in the current protocol catalogue. Selection ids
@@ -348,6 +388,7 @@ impl AppState {
         self.notices.push(Notice {
             text: text.into(),
             error,
+            shown_at: Instant::now(),
         });
         if self.notices.len() > 6 {
             self.notices.remove(0);
@@ -462,5 +503,34 @@ fn family_matches(candidate: &Candidate, family: Family) -> bool {
             } => family.allows_addr(*addr),
             Target::Dot { addr: None, .. } | Target::Doh { .. } => true,
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn success_notices_fade_and_failures_stay() {
+        let mut state = AppState::demo();
+        state.notify("saved", false);
+        assert_eq!(state.notices.last().unwrap().opacity(), 1.0);
+        state.notices.last_mut().unwrap().shown_at = Instant::now() - NOTICE_HOLD - NOTICE_FADE;
+        assert_eq!(state.notices.last().unwrap().opacity(), 0.0);
+
+        state.notify("failed", true);
+        state.notices.last_mut().unwrap().shown_at = Instant::now() - NOTICE_HOLD - NOTICE_FADE;
+        assert_eq!(state.notices.last().unwrap().opacity(), 1.0);
+    }
+
+    #[test]
+    fn fade_is_linear_between_hold_and_end() {
+        let now = Instant::now();
+        assert_eq!(fade_opacity(now, NOTICE_HOLD, NOTICE_FADE), 1.0);
+        let middle = now - NOTICE_HOLD - NOTICE_FADE / 2;
+        let opacity = fade_opacity(middle, NOTICE_HOLD, NOTICE_FADE);
+        assert!((0.45..0.55).contains(&opacity), "opacity was {opacity}");
+        let done = now - NOTICE_HOLD - NOTICE_FADE;
+        assert_eq!(fade_opacity(done, NOTICE_HOLD, NOTICE_FADE), 0.0);
     }
 }

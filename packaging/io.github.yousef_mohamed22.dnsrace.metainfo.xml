@@ -36,6 +36,11 @@
   </keywords>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.9.1" date="2026-11-27">
+      <description>
+        <p>A hotfix for the Arabic interface. Arabic sentences, mixed numbers and Latin text now render in the correct visual order, and the resolver table mirrors its columns for right-to-left layouts. Arabic count labels use correct gender agreement. Updates the checksum and ZIP dependencies.</p>
+      </description>
+    </release>
     <release version="0.9.0" date="2026-11-17">
       <description>
         <p>A large release with a full Arabic interface and right-to-left layout, in-app updates for Linux, Windows and macOS with SHA-256 verification, a headless benchmark CLI, resolver and favourite import/export, and a copyable diagnostics report. Adds an optional startup update check and bumps Rust to 1.100.0.</p>

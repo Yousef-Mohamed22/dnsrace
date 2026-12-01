@@ -224,6 +224,13 @@ fn appimage(args: &[String]) -> Result<(), String> {
         &appdir.join(format!("usr/share/metainfo/{APP_ID}.metainfo.xml")),
         false,
     )?;
+    // appimagetool 13 still looks for the older `.appdata.xml` name when it scans for
+    // AppStream data, so ship both names with the same contents.
+    copy_file(
+        &root.join(format!("packaging/{APP_ID}.metainfo.xml")),
+        &appdir.join(format!("usr/share/metainfo/{APP_ID}.appdata.xml")),
+        false,
+    )?;
     copy_file(
         &root.join("LICENSE"),
         &appdir.join("usr/share/licenses/dnsrace/LICENSE"),
@@ -237,14 +244,11 @@ fn appimage(args: &[String]) -> Result<(), String> {
     )
     .map_err(|error| error.to_string())?;
     set_mode(&apprun, 0o755)?;
-    let dir_icon = appdir.join(".DirIcon");
-    #[cfg(unix)]
-    std::os::unix::fs::symlink(format!("{APP_ID}.svg"), &dir_icon)
-        .map_err(|error| error.to_string())?;
-    #[cfg(not(unix))]
+    // `.DirIcon` must be a raster image; appimagetool warns about SVG and will reject it in a
+    // future release.
     copy_file(
-        &root.join(format!("packaging/{APP_ID}.svg")),
-        &dir_icon,
+        &root.join("packaging/icon-256.png"),
+        &appdir.join(".DirIcon"),
         false,
     )?;
 

@@ -125,8 +125,18 @@ fn render_content(
         });
     });
     if let Some(notice) = state.notices.last() {
-        ui.add_space(8.0);
-        components::notice(ui, &notice.text, notice.error);
+        let opacity = notice.opacity();
+        if opacity > 0.0 {
+            ui.add_space(8.0);
+            ui.scope(|ui| {
+                ui.set_opacity(opacity);
+                components::notice(ui, &notice.text, notice.error);
+            });
+            if opacity < 1.0 {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(60));
+            }
+        }
     }
     ui.add_space(10.0);
     ui.separator();

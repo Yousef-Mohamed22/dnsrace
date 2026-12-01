@@ -5,11 +5,14 @@
 //! active language is process-wide because egui text is built deep inside renderers that do not
 //! receive the settings struct.
 
+use std::collections::HashMap;
 use std::fmt::Display;
 use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::{LazyLock, Mutex};
 
 use eframe::egui::{self, Align, InnerResponse, Layout, RichText};
 use serde::{Deserialize, Serialize};
+use unicode_bidi::{BidiInfo, Level};
 
 /// The language chosen in Settings.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,13 +71,31 @@ pub fn is_rtl() -> bool {
     is_arabic()
 }
 
+/// Format a count with the singular or plural English pattern, then translate.
+pub fn count(n: usize, singular: &str, plural: &str) -> String {
+    fill(if n == 1 { singular } else { plural }, &[&n])
+}
+
 /// Translate a visible English string, returning it unchanged when no translation exists.
+///
+/// Mixed Arabic and Latin/number text is reordered to visual order because epaint 0.37 shapes
+/// each font run correctly but places the runs in logical left-to-right order.
 pub fn t(text: &str) -> &str {
-    if is_rtl() {
-        lookup(text).unwrap_or(text)
-    } else {
-        text
+    if !is_rtl() {
+        return text;
     }
+    let Some(translated) = lookup(text) else {
+        return text;
+    };
+    static CACHE: LazyLock<Mutex<HashMap<&'static str, &'static str>>> =
+        LazyLock::new(|| Mutex::new(HashMap::new()));
+    let mut cache = CACHE.lock().unwrap_or_else(|poison| poison.into_inner());
+    if let Some(value) = cache.get(translated) {
+        return value;
+    }
+    let value: &'static str = Box::leak(visual(translated).into_boxed_str());
+    cache.insert(translated, value);
+    value
 }
 
 /// Translate an owned string, for messages that were formatted at runtime.
@@ -88,22 +109,44 @@ pub fn t_owned(text: &str) -> String {
 
 /// Translate a runtime message, including the fixed part of messages that carry a value.
 pub fn message(text: &str) -> String {
+    let translated = translated(text).unwrap_or_else(|| text.to_owned());
+    if is_rtl() {
+        visual(&translated)
+    } else {
+        translated
+    }
+}
+
+fn translated(text: &str) -> Option<String> {
     if let Some(translated) = lookup(text) {
-        return translated.to_owned();
+        return Some(translated.to_owned());
     }
-    for (prefix, arabic) in PREFIXES {
-        if let Some(rest) = text.strip_prefix(prefix) {
-            return format!("{arabic}{rest}");
-        }
-    }
-    text.to_owned()
+    PREFIXES.iter().find_map(|(prefix, arabic)| {
+        text.strip_prefix(prefix)
+            .map(|rest| format!("{arabic}{rest}"))
+    })
 }
 
 /// A translated rich-text label. Drop-in replacement for `RichText::new`.
+///
+/// Text that is not a translation key is assumed to be already translated and visual.
 pub fn rich(text: impl Into<String>) -> RichText {
     let text = text.into();
     if is_rtl() {
-        RichText::new(t_owned(&text))
+        match translated(&text) {
+            Some(translated) => RichText::new(visual(&translated)),
+            None => RichText::new(text),
+        }
+    } else {
+        RichText::new(text)
+    }
+}
+
+/// A rich-text label for runtime text that still needs Arabic visual ordering.
+pub fn rich_visual(text: impl Into<String>) -> RichText {
+    let text = text.into();
+    if is_rtl() {
+        RichText::new(visual(&text))
     } else {
         RichText::new(text)
     }
@@ -182,6 +225,12 @@ pub fn row_layout() -> Layout {
 
 /// Translate a pattern that contains `{}` placeholders and fill them in order.
 pub fn fill(pattern: &str, args: &[&dyn Display]) -> String {
+    let out = fill_raw(pattern, args);
+    if is_rtl() { visual(&out) } else { out }
+}
+
+/// Format a translated pattern without reordering it, for text that is reordered once as a whole.
+pub(crate) fn fill_raw(pattern: &str, args: &[&dyn Display]) -> String {
     let template = if is_rtl() {
         lookup(pattern).unwrap_or(pattern)
     } else {
@@ -196,6 +245,57 @@ pub fn fill(pattern: &str, args: &[&dyn Display]) -> String {
         out.push_str(part);
     }
     out
+}
+
+/// UAX#9 visual ordering for epaint, which lays font runs out left to right.
+fn visual(text: &str) -> String {
+    if !text.chars().any(is_arabic_char) {
+        return text.to_owned();
+    }
+    let bidi = BidiInfo::new(text, Some(Level::rtl()));
+    let mut out = String::with_capacity(text.len());
+    for (index, paragraph) in bidi.paragraphs.iter().enumerate() {
+        if index > 0 {
+            out.push('\n');
+        }
+        let (levels, runs) = bidi.visual_runs(paragraph, paragraph.range.clone());
+        let mut previous_had_space = false;
+        for run in runs {
+            let level = levels[run.start];
+            let slice = &text[run];
+            let reversed = if level.is_rtl() {
+                reverse_words(slice)
+            } else {
+                slice.to_owned()
+            };
+            let had_space = reversed.starts_with(' ') || reversed.ends_with(' ');
+            let trimmed = reversed.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if !out.is_empty() && !out.ends_with('\n') && (previous_had_space || had_space) {
+                out.push(' ');
+            }
+            out.push_str(trimmed);
+            previous_had_space = had_space;
+        }
+    }
+    out
+}
+
+fn is_arabic_char(character: char) -> bool {
+    matches!(
+        character as u32,
+        0x0600..=0x06ff | 0x0750..=0x077f | 0x08a0..=0x08ff | 0xfb50..=0xfdff | 0xfe70..=0xfeff
+    )
+}
+
+/// epaint places each whitespace-separated word left to right, so an RTL run needs its words
+/// reversed before it reaches the renderer. Letters stay in logical order for HarfBuzz.
+fn reverse_words(text: &str) -> String {
+    let mut words: Vec<&str> = text.split(' ').collect();
+    words.reverse();
+    words.join(" ")
 }
 
 /// A layout that puts actions on the trailing edge: right in English, left in Arabic.
@@ -359,6 +459,9 @@ fn lookup(text: &str) -> Option<&'static str> {
         }
         "Export settings and data" => "تصدير الإعدادات والبيانات",
         "Import resolvers and favourites" => "استيراد الخوادم والمفضلة",
+        "Custom resolvers are tested exactly like built-in servers. Plain, DoT and DoH endpoints are supported." => {
+            "تُختبر الخوادم المخصصة تماماً مثل الخوادم المدمجة. تدعم نقاط نهاية Plain وDoT وDoH."
+        }
         "Leave the file blank to use the default export location." => {
             "اترك الملف فارغاً لاستخدام موقع التصدير الافتراضي."
         }
@@ -672,13 +775,16 @@ fn lookup(text: &str) -> Option<&'static str> {
         "Update state" => "حالة التحديث",
         "Configuration folder" => "مجلد الإعدادات",
         "Imported {} resolvers and {} favourites." => "تم استيراد {} خادماً و{} مفضلة.",
-        "{} selected · {} available" => "{} محدد · {} متاح",
-        "{} shown" => "{} ظاهر",
+        "{} selected · {} available" => "{} محددة · {} متاحة",
+        "{} shown" => "{} ظاهرة",
         "By {}" => "بواسطة {}",
-        "{} measured" => "{} مقيس",
-        "{} measured run(s)" => "{} اختبار مقيس",
-        "{} run(s)" => "{} اختبار",
-        "{} saved benchmark run(s)" => "{} اختبار محفوظ",
+        "{} measured" => "{} مقيسة",
+        "{} measured run" => "{} مقيسة",
+        "{} measured runs" => "{} مقيسة",
+        "{} run" => "{} محفوظة",
+        "{} runs" => "{} محفوظة",
+        "{} saved benchmark run" => "{} محفوظة",
+        "{} saved benchmark runs" => "{} محفوظة",
         "Profile: {}" => "الملف: {}",
         "Profile: {} · {} cached rounds · {} random lookups" => {
             "الملف: {} · {} جولات مخزنة · {} استعلامات عشوائية"
@@ -878,6 +984,40 @@ mod tests {
     #[test]
     fn dynamic_messages_keep_their_value() {
         assert_eq!(message("Saved /tmp/report.json"), "حُفظ في /tmp/report.json");
+    }
+
+    #[test]
+    fn mixed_arabic_and_digits_use_visual_order() {
+        assert_eq!(visual("13 من 53"), "53 من 13");
+        assert_eq!(visual("10 محددة · 88 متاحة"), "متاحة 88 · محددة 10");
+        assert_eq!(visual("53 مقيس"), "مقيس 53");
+        assert_eq!(visual("0 مقيس"), "مقيس 0");
+        assert_eq!(visual("3 اختبار مقيس"), "مقيس اختبار 3");
+        assert_eq!(visual("0 من 12"), "12 من 0");
+    }
+
+    #[test]
+    fn counts_format_in_visual_order() {
+        set_language(Language::Arabic);
+        assert_eq!(
+            fill("{} selected · {} available", &[&10, &88]),
+            "متاحة 88 · محددة 10"
+        );
+        set_language(Language::English);
+    }
+
+    #[test]
+    fn arabic_sentence_reverses_word_order() {
+        assert_eq!(
+            visual("قِس اتصالك واعرف ما الأنسب له."),
+            "له. الأنسب ما واعرف اتصالك قِس"
+        );
+    }
+
+    #[test]
+    fn single_arabic_words_and_latin_are_unchanged() {
+        assert_eq!(visual("الإعدادات"), "الإعدادات");
+        assert_eq!(visual("DNSSEC validated"), "DNSSEC validated");
     }
 
     fn translate_for(language: Language, text: &str) -> Option<&'static str> {

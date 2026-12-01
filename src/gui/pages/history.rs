@@ -99,9 +99,13 @@ fn trend_card(state: &AppState, ui: &mut egui::Ui, tokens: Tokens) {
                 let scores = recent_scores(state);
                 let measurable = scores.iter().filter(|score| score.is_some()).count();
                 ui.label(
-                    crate::i18n::rich(i18n::fill("{} measured run(s)", &[&measurable]))
-                        .size(12.0)
-                        .color(tokens.muted),
+                    crate::i18n::rich(i18n::count(
+                        measurable,
+                        "{} measured run",
+                        "{} measured runs",
+                    ))
+                    .size(12.0)
+                    .color(tokens.muted),
                 );
             });
         });
@@ -181,7 +185,7 @@ fn list_card(
         i18n::horizontal(ui, |ui| {
             ui.label(crate::i18n::rich("Saved runs").size(16.0).strong());
             ui.label(
-                crate::i18n::rich(i18n::fill("{} run(s)", &[&state.history.len()]))
+                crate::i18n::rich(i18n::count(state.history.len(), "{} run", "{} runs"))
                     .size(12.0)
                     .color(tokens.muted),
             );

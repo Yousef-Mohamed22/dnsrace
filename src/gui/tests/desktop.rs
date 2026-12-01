@@ -314,7 +314,7 @@ fn settings_reset_emits_action() {
 fn about_shows_version_and_closes() {
     let mut harness = settings_harness(|state| state.about_open = true);
     harness.run();
-    harness.get_by_label("Version 0.9.0");
+    harness.get_by_label(&format!("Version {}", env!("CARGO_PKG_VERSION")));
     harness.get_by_label("Close about").click();
     harness.run();
     assert!(harness.state().actions.contains(&UiAction::CloseAbout));

@@ -40,7 +40,7 @@ pub fn render_servers(
     filters(state, ui, actions, touch);
     ui.add_space(10.0);
 
-    let visible: Vec<Candidate> = state.visible_catalog().into_iter().cloned().collect();
+    let visible = state.visible_catalog();
 
     if visible.is_empty() {
         components::card(ui, |ui| {
@@ -245,7 +245,7 @@ fn filters(state: &AppState, ui: &mut egui::Ui, actions: &mut Vec<UiAction>, tou
 /// the cards that intersect the scroll viewport. Empty slots keep the scrollbar stable.
 fn mobile_cards(
     state: &AppState,
-    visible: &[Candidate],
+    visible: &[&Candidate],
     ui: &mut egui::Ui,
     actions: &mut Vec<UiAction>,
     tokens: Tokens,
@@ -392,7 +392,7 @@ fn mobile_row_button(ui: &mut egui::Ui, text: &str, label: &str, tokens: Tokens)
 
 fn table_card(
     state: &AppState,
-    visible: &[Candidate],
+    visible: &[&Candidate],
     ui: &mut egui::Ui,
     actions: &mut Vec<UiAction>,
     tokens: Tokens,
@@ -433,30 +433,52 @@ fn table_card(
         });
         ui.add_space(6.0);
 
-        TableBuilder::new(ui)
+        let order: [usize; 8] = if i18n::is_rtl() {
+            [7, 6, 5, 4, 3, 2, 1, 0]
+        } else {
+            [0, 1, 2, 3, 4, 5, 6, 7]
+        };
+
+        let mut table = TableBuilder::new(ui)
             .vscroll(false)
             .striped(true)
-            .cell_layout(Layout::left_to_right(Align::Center))
-            .column(Column::exact(28.0))
-            .column(Column::exact(28.0))
-            .column(Column::initial(110.0).at_least(70.0))
-            .column(Column::initial(100.0).at_least(70.0))
-            .column(Column::exact(54.0))
-            .column(Column::exact(54.0))
-            .column(Column::exact(80.0))
-            .column(Column::remainder().at_least(60.0))
+            .cell_layout(i18n::row_layout());
+        for column in order {
+            table = table.column(match column {
+                0 | 1 => Column::exact(28.0),
+                2 => Column::initial(110.0).at_least(70.0),
+                3 => Column::initial(100.0).at_least(70.0),
+                4 | 5 => Column::exact(54.0),
+                6 => Column::exact(80.0),
+                _ => Column::remainder().at_least(60.0),
+            });
+        }
+        table
             .header(24.0, |mut header| {
-                header.col(|_| {});
-                header.col(|_| {});
-                for label in [
-                    "Provider",
-                    "Endpoint",
-                    "Cached ms",
-                    "Uncached ms",
-                    "DNSSEC",
-                    "Health",
-                ] {
-                    header.col(|ui| table_header(ui, label, tokens));
+                for column in order {
+                    match column {
+                        0 | 1 => {
+                            header.col(|_| {});
+                        }
+                        2 => {
+                            header.col(|ui| table_header(ui, "Provider", tokens));
+                        }
+                        3 => {
+                            header.col(|ui| table_header(ui, "Endpoint", tokens));
+                        }
+                        4 => {
+                            header.col(|ui| table_header(ui, "Cached ms", tokens));
+                        }
+                        5 => {
+                            header.col(|ui| table_header(ui, "Uncached ms", tokens));
+                        }
+                        6 => {
+                            header.col(|ui| table_header(ui, "DNSSEC", tokens));
+                        }
+                        _ => {
+                            header.col(|ui| table_header(ui, "Health", tokens));
+                        }
+                    }
                 }
             })
             .body(|body| {
@@ -476,52 +498,76 @@ fn table_card(
                     let open_label = crate::i18n::fill("Open {} {}", &[&display, &endpoint]);
                     let measured = state.find_row(&id);
 
-                    row.col(|ui| {
-                        if checkbox(ui, selected, &select_label, tokens, 20.0).clicked() {
-                            actions.push(UiAction::ToggleSelected(id.clone()));
+                    for column in order {
+                        match column {
+                            0 => {
+                                row.col(|ui| {
+                                    if checkbox(ui, selected, &select_label, tokens, 20.0).clicked()
+                                    {
+                                        actions.push(UiAction::ToggleSelected(id.clone()));
+                                    }
+                                });
+                            }
+                            1 => {
+                                row.col(|ui| {
+                                    if star(ui, favourite, &star_label, tokens, 24.0).clicked() {
+                                        actions.push(UiAction::ToggleFavorite(id.clone()));
+                                    }
+                                });
+                            }
+                            2 => {
+                                row.col(|ui| {
+                                    if row_button(ui, &display, &open_label, tokens).clicked() {
+                                        actions.push(UiAction::ChooseRow(id.clone()));
+                                    }
+                                });
+                            }
+                            3 => {
+                                row.col(|ui| {
+                                    ui.add(
+                                        egui::Label::new(
+                                            crate::i18n::rich(&endpoint)
+                                                .monospace()
+                                                .size(12.0)
+                                                .color(tokens.muted),
+                                        )
+                                        .truncate(),
+                                    );
+                                });
+                            }
+                            4 => {
+                                row.col(|ui| {
+                                    number_cell(ui, measured.and_then(|row| row.cached), tokens);
+                                });
+                            }
+                            5 => {
+                                row.col(|ui| {
+                                    number_cell(ui, measured.and_then(|row| row.uncached), tokens);
+                                });
+                            }
+                            6 => {
+                                row.col(|ui| {
+                                    ui.add(
+                                        egui::Label::new(cell_text(
+                                            measured
+                                                .map(|row| security_short(row.security_status())),
+                                        ))
+                                        .truncate(),
+                                    );
+                                });
+                            }
+                            _ => {
+                                row.col(|ui| {
+                                    ui.add(
+                                        egui::Label::new(cell_text(
+                                            measured.map(|row| row.note.label()),
+                                        ))
+                                        .truncate(),
+                                    );
+                                });
+                            }
                         }
-                    });
-                    row.col(|ui| {
-                        if star(ui, favourite, &star_label, tokens, 24.0).clicked() {
-                            actions.push(UiAction::ToggleFavorite(id.clone()));
-                        }
-                    });
-                    row.col(|ui| {
-                        if row_button(ui, &display, &open_label, tokens).clicked() {
-                            actions.push(UiAction::ChooseRow(id.clone()));
-                        }
-                    });
-                    row.col(|ui| {
-                        ui.add(
-                            egui::Label::new(
-                                crate::i18n::rich(&endpoint)
-                                    .monospace()
-                                    .size(12.0)
-                                    .color(tokens.muted),
-                            )
-                            .truncate(),
-                        );
-                    });
-                    row.col(|ui| {
-                        number_cell(ui, measured.and_then(|row| row.cached), tokens);
-                    });
-                    row.col(|ui| {
-                        number_cell(ui, measured.and_then(|row| row.uncached), tokens);
-                    });
-                    row.col(|ui| {
-                        ui.add(
-                            egui::Label::new(cell_text(
-                                measured.map(|row| security_short(row.security_status())),
-                            ))
-                            .truncate(),
-                        );
-                    });
-                    row.col(|ui| {
-                        ui.add(
-                            egui::Label::new(cell_text(measured.map(|row| row.note.label())))
-                                .truncate(),
-                        );
-                    });
+                    }
                 });
             });
     });
@@ -562,7 +608,7 @@ fn detail_card(state: &AppState, ui: &mut egui::Ui, actions: &mut Vec<UiAction>,
                 .color(tokens.text),
         );
         ui.label(
-            crate::i18n::rich(format!(
+            crate::i18n::rich_visual(format!(
                 "{} · {}",
                 candidate.category.label(),
                 kind_label(candidate.kind())

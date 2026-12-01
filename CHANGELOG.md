@@ -4,6 +4,32 @@ All notable changes to dnsrace are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.9.1] - 2026-11-27
+
+### Fixed
+
+- **Arabic sentences and mixed numbers now render in the correct visual order.** epaint 0.37
+  places Arabic, Latin and numeric runs left to right; labels, notices, progress counts, tables
+  and dialogs now run through a UAX #9 visual-order pass before drawing.
+- **The resolver table mirrors for Arabic.** Select, favourite, provider, endpoint, latency and
+  health columns run right to left with the rest of the interface.
+- **Arabic count labels use correct gender agreement**, including selected, available, shown,
+  measured and saved-run counts.
+- **Composed update and DNS details keep Arabic left-to-right visual order** when they mix a
+  translated phrase with a version, interface name or address.
+
+### Changed
+
+- `sha2` is updated to 0.11 and `zip` to 9. The checksum output and archive entry access are
+  adapted to their new APIs.
+- **AppImage metadata is complete.** `.DirIcon` is now a PNG and the AppStream file is also
+  shipped under the `.appdata.xml` name that appimagetool still scans for, removing the 0.9.0
+  packaging warnings.
+
+### Updated
+
+- Version **0.9.1**; minimum and tested Rust **1.100.0**.
+
 ## [0.9.0] - 2026-11-17
 
 ### Added
@@ -176,9 +202,3 @@ All notable changes to dnsrace are listed here. The format follows
   emulator: install, layout, detection, benchmark, Wi-Fi guide, copy and intents. The physical
   Huawei Y7 2018 could not be used because its USB data pins never enumerate.
 - The filled-star geometry has a unit test that checks the centre fan covers the outline exactly.
-
-[0.7.0]: https://github.com/Yousef-Mohamed22/dnsrace/compare/v0.6.0...v0.7.0
-[0.6.0]: https://github.com/Yousef-Mohamed22/dnsrace/compare/v0.5.0...v0.6.0
-[0.5.0]: https://github.com/Yousef-Mohamed22/dnsrace/releases/tag/v0.5.0
-[0.4.0]: https://github.com/Yousef-Mohamed22/dnsrace/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/Yousef-Mohamed22/dnsrace/releases/tag/v0.3.0

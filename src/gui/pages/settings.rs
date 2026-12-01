@@ -287,11 +287,21 @@ fn updates_card(
                     }
                 });
                 if state.update.phase == UpdatePhase::UpToDate {
-                    ui.label(
-                        crate::i18n::rich("You are up to date.")
-                            .size(12.5)
-                            .color(tokens.success),
-                    );
+                    let opacity = state.update.up_to_date_opacity();
+                    if opacity > 0.0 {
+                        ui.scope(|ui| {
+                            ui.set_opacity(opacity);
+                            ui.label(
+                                crate::i18n::rich("You are up to date.")
+                                    .size(12.5)
+                                    .color(tokens.success),
+                            );
+                        });
+                        if opacity < 1.0 {
+                            ui.ctx()
+                                .request_repaint_after(std::time::Duration::from_millis(60));
+                        }
+                    }
                 }
                 if let Some(error) = state.update.error.as_deref() {
                     ui.label(crate::i18n::rich(error).size(12.0).color(tokens.muted));
@@ -306,9 +316,13 @@ fn updates_card(
             UpdatePhase::Available => {
                 if let Some(release) = state.update.release.as_ref() {
                     ui.label(
-                        crate::i18n::rich(format!("{} {}", t("Update available"), release.version))
-                            .size(13.5)
-                            .strong(),
+                        crate::i18n::rich_visual(format!(
+                            "{} {}",
+                            t("Update available"),
+                            release.version
+                        ))
+                        .size(13.5)
+                        .strong(),
                     );
                     if !release.notes.trim().is_empty() {
                         ui.label(
@@ -714,9 +728,10 @@ fn data_card(
         ui.add_space(6.0);
 
         ui.label(
-            crate::i18n::rich(i18n::fill(
-                "{} saved benchmark run(s)",
-                &[&state.history.len()],
+            crate::i18n::rich(i18n::count(
+                state.history.len(),
+                "{} saved benchmark run",
+                "{} saved benchmark runs",
             ))
             .size(12.5)
             .color(tokens.muted),
