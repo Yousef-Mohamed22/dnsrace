@@ -2,7 +2,7 @@
 
 [English](README.md) · [العربية](README_AR.md)
 
-<img width="1366" height="768" alt="dnsrace العربية" src="https://github.com/user-attachments/assets/7889f766-caaf-4b55-95a8-90d0a61417c0" />
+<img width="1366" height="768" alt="dnsrace AR" src="https://github.com/user-attachments/assets/8a169c38-9031-462f-a256-2725aa62d46d" />
 
 > اعثر على أسرع خادم DNS **لاتصالك أنت**، ثم طبّقه بنقرة واحدة.
 
