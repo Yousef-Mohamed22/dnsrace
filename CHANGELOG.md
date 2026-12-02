@@ -4,7 +4,7 @@ All notable changes to dnsrace are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [0.9.1] - 2026-11-27
+## [0.9.1]
 
 ### Fixed
 
@@ -30,7 +30,7 @@ All notable changes to dnsrace are listed here. The format follows
 
 - Version **0.9.1**; minimum and tested Rust **1.100.0**.
 
-## [0.9.0] - 2026-11-17
+## [0.9.0]
 
 ### Added
 
@@ -98,7 +98,7 @@ All notable changes to dnsrace are listed here. The format follows
   clean.
 - `cargo build --release --locked` succeeds for desktop.
 
-## [0.8.0] - 2026-11-11
+## [0.8.0]
 
 ### Added
 
