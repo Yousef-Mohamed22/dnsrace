@@ -1,8 +1,8 @@
 [package]
 name = "dnsrace"
-version = "0.9.1"
+version = "0.9.2"
 edition = "2024"
-rust-version = "1.100.0"
+rust-version = "1.100.1"
 description = "Find the fastest DNS resolver for your connection, with a native desktop interface"
 license = "MIT"
 readme = "README.md"
@@ -51,8 +51,8 @@ resizeable_activity = true
 
 [dependencies]
 dirs = "7"
-eframe = { version = "0.37", default-features = false }
-egui_extras = "0.37"
+eframe = { version = "0.38", default-features = false }
+egui_extras = "0.38"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 rustls-native-certs = "0.8"
 serde = { version = "1", features = ["derive"] }
@@ -63,11 +63,11 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
 unicode-bidi = { version = "0.3", features = ["hardcoded-data"] }
-ureq = { version = "2.12", features = ["native-certs"] }
+ureq = { version = "3.5", features = ["platform-verifier"] }
 webpki-roots = "1"
 
 [target.'cfg(target_os = "linux")'.dependencies.eframe]
-version = "0.37"
+version = "0.38"
 default-features = false
 features = [
     "glow",
@@ -86,18 +86,18 @@ features = [
 winit = "0.30"
 
 [target.'cfg(target_os = "windows")'.dependencies.eframe]
-version = "0.37"
+version = "0.38"
 default-features = false
 features = ["wgpu", "accesskit", "clipboard", "default_fonts", "links", "system_fonts"]
 
 [target.'cfg(target_os = "macos")'.dependencies.eframe]
-version = "0.37"
+version = "0.38"
 default-features = false
 features = ["wgpu", "accesskit", "clipboard", "default_fonts", "links", "system_fonts"]
 
 [target.'cfg(target_os = "android")'.dependencies]
 # `accesskit` is rejected by eframe with `android-native-activity`; desktop builds keep it.
-eframe = { version = "0.37", default-features = false, features = [
+eframe = { version = "0.38", default-features = false, features = [
     "glow",
     "clipboard",
     "default_fonts",
@@ -113,7 +113,7 @@ winresource = "0.1"
 
 [dev-dependencies]
 base64 = "0.23"
-egui_kittest = "0.37"
+egui_kittest = "0.38"
 serde_json = "1"
 
 [profile.release]

@@ -11,7 +11,7 @@ list from the internet cannot tell you which one is fastest for you. dnsrace mea
 resolvers from your own machine, ranks them by real lookup latency, checks their DNS security
 behaviour, and can switch your system to the winner.
 
-**dnsrace 0.9.1 runs on desktop and Android 8.0+.** The desktop app can apply and revert DNS.
+**dnsrace 0.9.2 runs on desktop and Android 8.0+.** The desktop app can apply and revert DNS.
 Android is a benchmark and guided-setup platform: dnsrace measures resolvers and then helps you
 enter the winner in Private DNS (Android 9+) or per-network Wi-Fi DNS (Android 8.0–8.1). There
 is no iOS or other Apple phone target and no VPN or background service. A headless CLI is
@@ -79,31 +79,31 @@ available for scripts and servers.
 
 | Platform | File |
 | --- | --- |
-| Linux x86_64 | `dnsrace-0.9.1-x86_64.AppImage` |
-| Linux aarch64 | `dnsrace-0.9.1-aarch64.AppImage` |
-| Windows x86_64 | `dnsrace-0.9.1-windows-x86_64.zip` |
-| macOS Intel | `dnsrace-0.9.1-macos-x86_64.zip` |
-| macOS Apple silicon | `dnsrace-0.9.1-macos-aarch64.zip` |
-| Android 8.0+ | `dnsrace-0.9.1-android-release-debugkey.apk` |
+| Linux x86_64 | `dnsrace-0.9.2-x86_64.AppImage` |
+| Linux aarch64 | `dnsrace-0.9.2-aarch64.AppImage` |
+| Windows x86_64 | `dnsrace-0.9.2-windows-x86_64.zip` |
+| macOS Intel | `dnsrace-0.9.2-macos-x86_64.zip` |
+| macOS Apple silicon | `dnsrace-0.9.2-macos-aarch64.zip` |
+| Android 8.0+ | `dnsrace-0.9.2-android-release-debugkey.apk` |
 
 Every release includes `SHA256SUMS.txt`; AppImages and the Android APK also have individual
 `.sha256` files. Pushes to `main` produce separate snapshot builds from the **Main snapshot**
 workflow; those artifacts are development snapshots, not tagged releases.
 
-The 0.9.1 APK is signed with the Android debug keystore, not a Play Store release key. It is
+The 0.9.2 APK is signed with the Android debug keystore, not a Play Store release key. It is
 fine for sideloading and testing.
 
 ### Linux
 
 ```sh
-chmod +x dnsrace-0.9.1-x86_64.AppImage
-./dnsrace-0.9.1-x86_64.AppImage
+chmod +x dnsrace-0.9.2-x86_64.AppImage
+./dnsrace-0.9.2-x86_64.AppImage
 ```
 
 If your system does not have FUSE, use the AppImage's extract-and-run mode:
 
 ```sh
-./dnsrace-0.9.1-x86_64.AppImage --appimage-extract-and-run
+./dnsrace-0.9.2-x86_64.AppImage --appimage-extract-and-run
 ```
 
 The x86_64 AppImage is built on Ubuntu 22.04 and the aarch64 AppImage on Ubuntu 24.04; both
@@ -133,7 +133,7 @@ on a best-effort basis.
 
 ### Android
 
-1. Download `dnsrace-0.9.1-android-release-debugkey.apk`.
+1. Download `dnsrace-0.9.2-android-release-debugkey.apk`.
 2. Allow installs from your browser or file manager when Android asks.
 3. Run a benchmark, open a resolver, and use **Set up this resolver** to follow the Private DNS
    (Android 9+) or Wi-Fi DNS (Android 8.0–8.1) steps.
@@ -141,7 +141,7 @@ on a best-effort basis.
 Or install over USB:
 
 ```sh
-adb install -r dnsrace-0.9.1-android-release-debugkey.apk
+adb install -r dnsrace-0.9.2-android-release-debugkey.apk
 ```
 
 Android does not let a normal app change Private DNS silently. dnsrace does not request a VPN,
@@ -294,7 +294,7 @@ Downloads by default, or to the folder chosen in Settings.
 
 ## Building from source
 
-You need Rust **1.100.0** (the repository pins it in `rust-toolchain.toml`) and a working desktop
+You need Rust **1.100.1** (the repository pins it in `rust-toolchain.toml`) and a working desktop
 build environment. On Debian/Ubuntu:
 
 ```sh
@@ -310,12 +310,12 @@ cargo build --release --locked
 Build a Linux AppImage locally:
 
 ```sh
-cargo run -p xtask -- appimage 0.9.1 x86_64 target/release/dnsrace dist
+cargo run -p xtask -- appimage 0.9.2 x86_64 target/release/dnsrace dist
 ```
 
 The task stages an AppDir, validates the desktop entry and AppStream metadata when the tools
 are installed, downloads `appimagetool` when necessary, and writes
-`dist/dnsrace-0.9.1-x86_64.AppImage` plus its `.sha256`.
+`dist/dnsrace-0.9.2-x86_64.AppImage` plus its `.sha256`.
 
 ### Android APK
 
@@ -335,7 +335,7 @@ cargo apk build --lib --release    # release APK
 
 `--lib` is required because the crate also has a desktop binary. The release build is signed
 with `CARGO_APK_RELEASE_KEYSTORE`, `CARGO_APK_RELEASE_KEYSTORE_PASSWORD`,
-`CARGO_APK_RELEASE_KEY_ALIAS` and `CARGO_APK_RELEASE_KEY_PASSWORD` when those are set; the 0.9.1
+`CARGO_APK_RELEASE_KEY_ALIAS` and `CARGO_APK_RELEASE_KEY_PASSWORD` when those are set; the 0.9.2
 release artifact uses the debug keystore unless CI secrets provide a private key.
 
 Run the test suite and lints:

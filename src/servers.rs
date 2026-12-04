@@ -447,13 +447,16 @@ pub fn is_usable_ip(ip: IpAddr) -> bool {
 /// "nearby resolvers" option. Best effort: `None` when the network blocks the request or the
 /// answer is unexpected.
 pub fn fetch_country_code() -> Option<String> {
-    let body = ureq::get("https://1.1.1.1/cdn-cgi/trace")
-        .set("User-Agent", concat!("dnsrace/", env!("CARGO_PKG_VERSION")))
-        .timeout(Duration::from_secs(5))
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(5)))
+        .build()
+        .into();
+    let mut response = agent
+        .get("https://1.1.1.1/cdn-cgi/trace")
+        .header("User-Agent", concat!("dnsrace/", env!("CARGO_PKG_VERSION")))
         .call()
-        .ok()?
-        .into_string()
         .ok()?;
+    let body = response.body_mut().read_to_string().ok()?;
     parse_country_code(&body)
 }
 
@@ -469,12 +472,18 @@ fn parse_country_code(body: &str) -> Option<String> {
 /// Downloads public-dns.info's list of working open resolvers for one country.
 pub fn fetch_country(cc: &str) -> Result<Vec<IpAddr>, String> {
     let url = format!("https://public-dns.info/nameserver/{cc}.txt");
-    let body = ureq::get(&url)
-        .set("User-Agent", concat!("dnsrace/", env!("CARGO_PKG_VERSION")))
-        .timeout(Duration::from_secs(20))
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(20)))
+        .build()
+        .into();
+    let mut response = agent
+        .get(&url)
+        .header("User-Agent", concat!("dnsrace/", env!("CARGO_PKG_VERSION")))
         .call()
-        .map_err(|e| e.to_string())?
-        .into_string()
+        .map_err(|e| e.to_string())?;
+    let body = response
+        .body_mut()
+        .read_to_string()
         .map_err(|e| e.to_string())?;
     Ok(parse_country_list(&body))
 }

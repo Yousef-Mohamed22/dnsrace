@@ -533,6 +533,14 @@ fn lookup(text: &str) -> Option<&'static str> {
             "غيّر البحث أو امسح عامل التصفية لرؤية الدليل مجدداً."
         }
         "Resolver details" => "تفاصيل الخادم",
+        "Choose" => "اختيار",
+        "Your default gateway, which normally forwards to your ISP's DNS." => {
+            "بوابة الشبكة الافتراضية، والتي تمرر عادةً استعلامات DNS إلى مزود الخدمة."
+        }
+        "A DNS server your system is using right now." => "خادم DNS يستخدمه نظامك الآن.",
+        "Custom resolver added by you." => "خادم مخصص أضفته أنت.",
+        "Custom DNS-over-TLS endpoint added by you." => "عنوان DNS عبر TLS مخصص أضفته أنت.",
+        "Custom DNS-over-HTTPS endpoint added by you." => "عنوان DNS عبر HTTPS مخصص أضفته أنت.",
         "Select a resolver from the table to see its endpoint, category and website." => {
             "اختر خادماً من الجدول لعرض عنوانه وفئته وموقعه."
         }
@@ -896,6 +904,8 @@ fn lookup(text: &str) -> Option<&'static str> {
 
 /// Fixed beginnings of runtime messages that carry a value after a colon or a name.
 const PREFIXES: &[(&str, &str)] = &[
+    ("Router / ISP default (", "الموجه / افتراضي ISP ("),
+    ("Current DNS (", "DNS الحالي ("),
     ("Could not save settings: ", "تعذر حفظ الإعدادات: "),
     ("Could not save history: ", "تعذر حفظ السجل: "),
     ("Could not clear history: ", "تعذر مسح السجل: "),

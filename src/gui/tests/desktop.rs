@@ -319,3 +319,18 @@ fn about_shows_version_and_closes() {
     harness.run();
     assert!(harness.state().actions.contains(&UiAction::CloseAbout));
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn appimage_exec_paths_are_quoted() {
+    use std::path::Path;
+
+    assert_eq!(
+        crate::gui::desktop_exec(Path::new("/tmp/dnsrace.AppImage")),
+        "\"/tmp/dnsrace.AppImage\""
+    );
+    assert_eq!(
+        crate::gui::desktop_exec(Path::new("/tmp/a b/\"$x\".AppImage")),
+        "\"/tmp/a b/\\\"\\$x\\\".AppImage\""
+    );
+}

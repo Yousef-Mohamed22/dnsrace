@@ -306,10 +306,11 @@ pub async fn query_ext(
 fn http_agent() -> &'static ureq::Agent {
     static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
     AGENT.get_or_init(|| {
-        ureq::AgentBuilder::new()
-            .redirects(0)
+        ureq::Agent::config_builder()
+            .max_redirects(0)
             .user_agent(concat!("dnsrace/", env!("CARGO_PKG_VERSION")))
             .build()
+            .into()
     })
 }
 
@@ -358,11 +359,16 @@ fn doh_query_blocking(
     let start = Instant::now();
     let response = http_agent()
         .get(&request_url)
-        .set("Accept", "application/dns-message")
-        .timeout(wait)
+        .header("Accept", "application/dns-message")
+        .config()
+        .timeout_global(Some(wait))
+        .build()
         .call()
         .ok()?;
-    if let Some(content_type) = response.header("content-type")
+    if let Some(content_type) = response
+        .headers()
+        .get("content-type")
+        .and_then(|value| value.to_str().ok())
         && !content_type
             .to_ascii_lowercase()
             .starts_with("application/dns-message")
@@ -370,7 +376,11 @@ fn doh_query_blocking(
         return None;
     }
     let mut body = Vec::with_capacity(512);
-    response.into_reader().read_to_end(&mut body).ok()?;
+    response
+        .into_body()
+        .into_reader()
+        .read_to_end(&mut body)
+        .ok()?;
     let rtt = start.elapsed();
     let mut reply: Reply = parse_reply_for(&body, 0, name, qtype, qclass)?.into();
     reply.rtt = rtt;
@@ -885,7 +895,10 @@ mod tests {
                 .and_then(|line| line.split_whitespace().nth(1))
                 .expect("request path");
             assert!(path.contains("dns="));
-            assert!(text.contains("Accept: application/dns-message"));
+            assert!(
+                text.to_ascii_lowercase()
+                    .contains("accept: application/dns-message")
+            );
             let encoded = path.split("dns=").nth(1).unwrap();
             let query = base64::engine::general_purpose::URL_SAFE_NO_PAD
                 .decode(encoded)

@@ -213,7 +213,14 @@ fn install_appimage(download: &Path, tx: &Sender<UpdateEvent>) -> Result<Install
         fs::set_permissions(&staged, permissions).map_err(|error| error.to_string())?;
     }
     fs::rename(&staged, &target).map_err(|error| error.to_string())?;
+    // Start the new build with the parent AppImage's mount environment removed. Otherwise the
+    // runtime can keep using the old AppDir, which disappears when this process exits.
     Command::new(&target)
+        .env_remove("APPDIR")
+        .env_remove("APPIMAGE")
+        .env_remove("OWD")
+        .env_remove("ARGV0")
+        .env_remove("LD_LIBRARY_PATH")
         .spawn()
         .map_err(|error| error.to_string())?;
     let _ = tx.send(UpdateEvent::Restarting);
@@ -308,18 +315,22 @@ fn android_asset(release: &ReleaseInfo) -> Option<&Asset> {
 }
 
 fn download_to(url: &str, path: &Path, tx: &Sender<UpdateEvent>) -> Result<(), String> {
-    let response = ureq::AgentBuilder::new()
-        .timeout_connect(Duration::from_secs(15))
-        .timeout_read(Duration::from_secs(60))
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(15)))
+        .timeout_per_read(Some(Duration::from_secs(60)))
         .build()
+        .into();
+    let response = agent
         .get(url)
-        .set("User-Agent", "dnsrace-updater")
+        .header("User-Agent", "dnsrace-updater")
         .call()
         .map_err(|error| error.to_string())?;
     let total = response
-        .header("Content-Length")
+        .headers()
+        .get("Content-Length")
+        .and_then(|value| value.to_str().ok())
         .and_then(|value| value.parse::<u64>().ok());
-    let mut reader = response.into_reader();
+    let mut reader = response.into_body().into_reader();
     let mut file = fs::File::create(path).map_err(|error| error.to_string())?;
     let mut buffer = [0u8; 64 * 1024];
     let mut received = 0u64;
@@ -340,17 +351,20 @@ fn download_to(url: &str, path: &Path, tx: &Sender<UpdateEvent>) -> Result<(), S
 }
 
 fn http_get(url: &str, limit: u64) -> Result<Vec<u8>, String> {
-    let response = ureq::AgentBuilder::new()
-        .timeout_connect(Duration::from_secs(15))
-        .timeout_read(Duration::from_secs(30))
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(15)))
+        .timeout_per_read(Some(Duration::from_secs(30)))
         .build()
+        .into();
+    let response = agent
         .get(url)
-        .set("User-Agent", "dnsrace-updater")
-        .set("Accept", "application/vnd.github+json")
+        .header("User-Agent", "dnsrace-updater")
+        .header("Accept", "application/vnd.github+json")
         .call()
         .map_err(|error| error.to_string())?;
     let mut body = Vec::new();
     response
+        .into_body()
         .into_reader()
         .take(limit)
         .read_to_end(&mut body)

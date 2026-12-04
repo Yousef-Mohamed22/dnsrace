@@ -594,7 +594,10 @@ fn detail_card(state: &AppState, ui: &mut egui::Ui, actions: &mut Vec<UiAction>,
             return;
         };
 
-        ui.label(crate::i18n::rich(&candidate.label).size(20.0).strong());
+        let title = ui.add(
+            egui::Label::new(crate::i18n::rich(&candidate.label).size(18.0).strong()).truncate(),
+        );
+        title.on_hover_text(crate::i18n::rich(&candidate.label));
         ui.label(
             crate::i18n::rich(i18n::fill("By {}", &[&candidate.provider]))
                 .size(12.0)

@@ -33,6 +33,7 @@ const APP_ID: &str = "io.github.yousef_mohamed22.dnsrace";
 pub fn run() -> eframe::Result {
     #[cfg(target_os = "linux")]
     {
+        integrate_appimage();
         // Prefer Wayland even when XWayland is also advertised. A stale Wayland environment or
         // a compositor that has gone away falls back to X11 before winit creates its one-shot
         // event loop, because winit cannot retry a backend in the same process.
@@ -55,6 +56,71 @@ pub fn run() -> eframe::Result {
 
     #[cfg(not(target_os = "linux"))]
     eframe::run_native("dnsrace", native_options(), Box::new(create_app))
+}
+
+/// Registers a running AppImage with the desktop so the compositor can find its icon and name.
+/// The AppImage runtime does not install a desktop entry, and Wayland ignores client-side window
+/// icons, so without this the taskbar falls back to the generic Wayland icon.
+#[cfg(target_os = "linux")]
+fn integrate_appimage() {
+    let Some(appimage) = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from) else {
+        return;
+    };
+    let Some(data) = dirs::data_dir() else {
+        return;
+    };
+    let icons = data.join("icons/hicolor/256x256/apps");
+    if let Err(error) = std::fs::create_dir_all(&icons) {
+        eprintln!("dnsrace: could not create icon directory: {error}");
+    }
+    let png = include_bytes!("../../packaging/icon-256.png");
+    // The compositor uses the app ID, but System Monitor resolves a process icon from the
+    // executable name, so keep an alias under the bare program name as well.
+    for name in [APP_ID, "dnsrace"] {
+        let icon = icons.join(format!("{name}.png"));
+        if !icon.exists() {
+            let _ = std::fs::write(icon, png);
+        }
+    }
+    let desktop = data.join("applications").join(format!("{APP_ID}.desktop"));
+    if desktop.exists() {
+        return;
+    }
+    if let Some(parent) = desktop.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let exec = desktop_exec(&appimage);
+    let entry = format!(
+        "[Desktop Entry]\n\
+         Type=Application\n\
+         Name=dnsrace\n\
+         GenericName=DNS Benchmark\n\
+         Comment=Find and apply the fastest DNS resolver for your connection\n\
+         Exec={exec}\n\
+         Icon={APP_ID}\n\
+         Terminal=false\n\
+         Categories=Network;\n\
+         Keywords=DNS;resolver;latency;benchmark;privacy;security;\n\
+         StartupNotify=true\n\
+         StartupWMClass={APP_ID}\n"
+    );
+    let _ = std::fs::write(desktop, entry);
+}
+
+/// Quotes one path for the desktop entry `Exec` key.
+#[cfg(target_os = "linux")]
+fn desktop_exec(path: &std::path::Path) -> String {
+    let raw = path.to_string_lossy();
+    let mut exec = String::with_capacity(raw.len() + 2);
+    exec.push('"');
+    for ch in raw.chars() {
+        if matches!(ch, '\\' | '"' | '`' | '$') {
+            exec.push('\\');
+        }
+        exec.push(ch);
+    }
+    exec.push('"');
+    exec
 }
 
 fn native_options() -> eframe::NativeOptions {

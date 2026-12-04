@@ -4,6 +4,30 @@ All notable changes to dnsrace are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.9.2]
+
+### Fixed
+
+- **Arabic Overview keeps the recommendation and progress column visible after a run.** The
+  desktop results grid could request an infinite width once a result arrived, collapsing the side
+  column and, on debug builds, panicking with a negative desired size. Results now use fixed,
+  truncated rows.
+- **Progress cannot show more finished items than the total**, and the bar fills from the right in
+  Arabic.
+- **The Arabic resolver detail card no longer breaks the resolver name across three lines**, and
+  the gateway note and `Choose` action are translated.
+- **The in-app updater relaunches the new AppImage with a clean environment.** It no longer
+  inherits the old AppImage mount path.
+- **The window icon and name are registered on Linux.** The AppImage writes a desktop entry and
+  icon on first launch instead of leaving the compositor's fallback mark.
+
+### Changed
+
+- Updated to Rust **1.100.1**, eframe/egui **0.38**, ureq **3.5**, zip **9.9**, tokio **1.54** and
+  rustls **0.23.46**.
+- GitHub Actions use the Node 24 releases of checkout, artifact, Java, Android and release
+  actions.
+
 ## [0.9.1]
 
 ### Fixed

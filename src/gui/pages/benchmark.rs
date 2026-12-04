@@ -519,17 +519,16 @@ fn progress_card(
                 )
                 .size(13.0),
             );
-            let (done, total) = state.progress;
+            let (mut done, total) = state.progress;
+            if total > 0 {
+                done = done.min(total);
+            }
             let fraction = if total == 0 {
                 0.0
             } else {
                 done as f32 / total as f32
             };
-            ui.add(
-                egui::ProgressBar::new(fraction)
-                    .desired_width(ui.available_width())
-                    .text(i18n::fill("{} of {}", &[&done, &total])),
-            );
+            components::progress_bar(ui, fraction, &i18n::fill("{} of {}", &[&done, &total]));
             ui.add_space(4.0);
             if components::button(ui, "Cancel", ButtonKind::Danger, touch, true).clicked() {
                 actions.push(UiAction::Cancel);
@@ -648,37 +647,53 @@ fn results_card(
             return;
         }
 
-        egui::Grid::new("overview-top-results")
-            .num_columns(3)
-            .spacing([12.0, 8.0])
-            .striped(true)
-            .show(ui, |ui| {
-                ui.label(crate::i18n::rich("Resolver").size(11.0).color(tokens.muted));
-                ui.label(crate::i18n::rich("Score").size(11.0).color(tokens.muted));
-                ui.label(crate::i18n::rich("Security").size(11.0).color(tokens.muted));
-                ui.end_row();
+        let available = ui.available_width();
+        let score_width = 78.0;
+        let security_width = 112.0;
+        let name_width = (available - score_width - security_width - 24.0).max(120.0);
 
-                for row in rows.iter().take(6) {
-                    let selected = state.selected_row.as_deref() == Some(row.id.as_str());
-                    if ui
-                        .selectable_label(selected, crate::i18n::rich(&row.label).size(13.0))
-                        .clicked()
-                    {
-                        actions.push(UiAction::ChooseRow(row.id.clone()));
-                    }
-                    ui.label(
+        i18n::horizontal(ui, |ui| {
+            ui.add_sized(
+                [name_width, 18.0],
+                egui::Label::new(crate::i18n::rich("Resolver").size(11.0).color(tokens.muted)),
+            );
+            ui.add_sized(
+                [score_width, 18.0],
+                egui::Label::new(crate::i18n::rich("Score").size(11.0).color(tokens.muted)),
+            );
+            ui.add_sized(
+                [security_width, 18.0],
+                egui::Label::new(crate::i18n::rich("Security").size(11.0).color(tokens.muted)),
+            );
+        });
+
+        for row in rows.iter().take(6) {
+            let selected = state.selected_row.as_deref() == Some(row.id.as_str());
+            i18n::horizontal(ui, |ui| {
+                let response = ui.add_sized(
+                    [name_width, 26.0],
+                    egui::Button::selectable(selected, crate::i18n::rich(&row.label).size(13.0))
+                        .wrap_mode(egui::TextWrapMode::Truncate),
+                );
+                if response.clicked() {
+                    actions.push(UiAction::ChooseRow(row.id.clone()));
+                }
+                ui.add_sized(
+                    [score_width, 26.0],
+                    egui::Label::new(
                         crate::i18n::rich(format!("{:.1} ms", row.score))
                             .monospace()
                             .size(12.5),
-                    );
-                    components::pill(
-                        ui,
-                        security_label(row.security_status()),
-                        security_tone(row),
-                    );
-                    ui.end_row();
-                }
+                    )
+                    .truncate(),
+                );
+                components::pill(
+                    ui,
+                    security_label(row.security_status()),
+                    security_tone(row),
+                );
             });
+        }
     });
 }
 

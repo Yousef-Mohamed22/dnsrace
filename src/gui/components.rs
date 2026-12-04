@@ -3,7 +3,9 @@
 //! Components own their sizing rules: a touch control never drops below 44 points, while a
 //! desktop control stays at the 40-point density the rest of the window uses.
 
-use eframe::egui::{self, Align, Color32, Layout, Margin, Sense, Stroke, StrokeKind, Vec2};
+use eframe::egui::{
+    self, Align, Align2, Color32, FontId, Layout, Margin, Rect, Sense, Stroke, StrokeKind, Vec2,
+};
 
 use crate::gui::icons::{self, Icon};
 
@@ -135,6 +137,32 @@ pub fn pill(ui: &mut egui::Ui, text: &str, tone: Tone) {
             .galley(rect.center() - galley.size() / 2.0, galley, color);
     }
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
+}
+
+/// A full-width progress bar whose fill follows the reading direction.
+pub fn progress_bar(ui: &mut egui::Ui, fraction: f32, text: &str) {
+    let (rect, response) =
+        ui.allocate_exact_size(Vec2::new(ui.available_width(), 20.0), Sense::hover());
+    let fraction = fraction.clamp(0.0, 1.0);
+    let fill = rect.width() * fraction;
+    let bar = if crate::i18n::is_rtl() {
+        Rect::from_min_max(egui::pos2(rect.right() - fill, rect.top()), rect.max)
+    } else {
+        Rect::from_min_max(rect.min, egui::pos2(rect.left() + fill, rect.bottom()))
+    };
+    let painter = ui.painter();
+    painter.rect_filled(rect, 10.0, ui.visuals().widgets.inactive.bg_fill);
+    if fill > 0.0 {
+        painter.rect_filled(bar, 10.0, ACCENT);
+    }
+    painter.text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        text,
+        FontId::proportional(12.0),
+        ui.visuals().strong_text_color(),
+    );
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, true, text));
 }
 
 /// A full-width message. Errors use the danger tone and successes the success tone; the shell

@@ -36,6 +36,11 @@
   </keywords>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.9.2" date="2026-12-03">
+      <description>
+        <p>Fixes the Arabic Overview losing its recommendation and progress column after a run, clamps progress counts and mirrors the progress fill. The resolver detail title stays on one line and its gateway note and Choose action are translated. The AppImage registers its desktop entry and icon, and the updater starts the new build cleanly. Updates Rust to 1.100.1 and refreshes the UI, HTTP and build dependencies.</p>
+      </description>
+    </release>
     <release version="0.9.1" date="2026-11-27">
       <description>
         <p>A hotfix for the Arabic interface. Arabic sentences, mixed numbers and Latin text now render in the correct visual order, and the resolver table mirrors its columns for right-to-left layouts. Arabic count labels use correct gender agreement. Updates the checksum and ZIP dependencies.</p>

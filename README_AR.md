@@ -10,7 +10,7 @@
 أفضل 10 خوادم من الإنترنت أن تخبرك أيها الأسرع لك. يقيس dnsrace خوادم DNS العامة من جهازك،
 ويرتبها حسب زمن الاستجابة الفعلي، ويفحص سلوكها الأمني، ويمكنه تحويل نظامك إلى الخادم الفائز.
 
-**يعمل dnsrace 0.9.1 على سطح المكتب وأندرويد 8.0 فأحدث.** يستطيع تطبيق سطح المكتب تطبيق DNS
+**يعمل dnsrace 0.9.2 على سطح المكتب وأندرويد 8.0 فأحدث.** يستطيع تطبيق سطح المكتب تطبيق DNS
 واستعادته. أندرويد منصة قياس وإعداد موجّه: يقيس dnsrace الخوادم ثم يساعدك على إدخال الفائز في
 Private DNS (أندرويد 9 فأحدث) أو DNS لكل شبكة Wi-Fi (أندرويد 8.0–8.1). لا يوجد إصدار iOS أو
 هدف آخر لهواتف Apple، ولا VPN ولا خدمة تعمل في الخلفية. تتوفر واجهة سطر أوامر للبرامج النصية
@@ -73,31 +73,31 @@ Private DNS (أندرويد 9 فأحدث) أو DNS لكل شبكة Wi-Fi (أند
 
 | النظام | الملف |
 | --- | --- |
-| Linux x86_64 | `dnsrace-0.9.1-x86_64.AppImage` |
-| Linux aarch64 | `dnsrace-0.9.1-aarch64.AppImage` |
-| Windows x86_64 | `dnsrace-0.9.1-windows-x86_64.zip` |
-| macOS Intel | `dnsrace-0.9.1-macos-x86_64.zip` |
-| macOS Apple silicon | `dnsrace-0.9.1-macos-aarch64.zip` |
-| أندرويد 8.0 فأحدث | `dnsrace-0.9.1-android-release-debugkey.apk` |
+| Linux x86_64 | `dnsrace-0.9.2-x86_64.AppImage` |
+| Linux aarch64 | `dnsrace-0.9.2-aarch64.AppImage` |
+| Windows x86_64 | `dnsrace-0.9.2-windows-x86_64.zip` |
+| macOS Intel | `dnsrace-0.9.2-macos-x86_64.zip` |
+| macOS Apple silicon | `dnsrace-0.9.2-macos-aarch64.zip` |
+| أندرويد 8.0 فأحدث | `dnsrace-0.9.2-android-release-debugkey.apk` |
 
 يتضمن كل إصدار ملف `SHA256SUMS.txt`؛ ولكل AppImage وملف APK ملف `.sha256` خاص به. تُنشئ
 الدفعات إلى `main` بناءات لقطة منفصلة عبر سير عمل **Main snapshot**؛ تلك الملفات لقطات تطوير
 وليست إصدارات موسومة.
 
-ملف APK للإصدار 0.9.1 موقّع بمخزن مفاتيح أندرويد للتصحيح، وليس بمفتاح نشر Play Store. هذا
+ملف APK للإصدار 0.9.2 موقّع بمخزن مفاتيح أندرويد للتصحيح، وليس بمفتاح نشر Play Store. هذا
 مناسب للتثبيت اليدوي والاختبار.
 
 ### Linux
 
 ```sh
-chmod +x dnsrace-0.9.1-x86_64.AppImage
-./dnsrace-0.9.1-x86_64.AppImage
+chmod +x dnsrace-0.9.2-x86_64.AppImage
+./dnsrace-0.9.2-x86_64.AppImage
 ```
 
 إذا لم يكن FUSE متاحاً على نظامك، استخدم وضع استخراج وتشغيل AppImage:
 
 ```sh
-./dnsrace-0.9.1-x86_64.AppImage --appimage-extract-and-run
+./dnsrace-0.9.2-x86_64.AppImage --appimage-extract-and-run
 ```
 
 يُبنى AppImage لـ x86_64 على Ubuntu 22.04 وaarch64 على Ubuntu 24.04؛ يحتاج كلاهما إلى glibc
@@ -125,7 +125,7 @@ xattr -dr com.apple.quarantine dnsrace.app
 
 ### أندرويد
 
-1. نزّل `dnsrace-0.9.1-android-release-debugkey.apk`.
+1. نزّل `dnsrace-0.9.2-android-release-debugkey.apk`.
 2. اسمح بالتثبيت من المتصفح أو مدير الملفات عندما يطلب أندرويد ذلك.
 3. شغّل اختباراً، وافتح خادماً، واستخدم **إعداد هذا الخادم** لاتباع خطوات Private DNS
    (أندرويد 9 فأحدث) أو DNS لشبكة Wi-Fi (أندرويد 8.0–8.1).
@@ -133,7 +133,7 @@ xattr -dr com.apple.quarantine dnsrace.app
 أو ثبّت عبر USB:
 
 ```sh
-adb install -r dnsrace-0.9.1-android-release-debugkey.apk
+adb install -r dnsrace-0.9.2-android-release-debugkey.apk
 ```
 
 لا يسمح أندرويد لتطبيق عادي بتغيير Private DNS بصمت. لا يطلب dnsrace VPN أو صلاحية جذر أو خدمة
@@ -282,7 +282,7 @@ Light**، **Dracula** أو **تباين عالٍ**. **النظام** يتبع ت
 
 ## البناء من المصدر
 
-تحتاج إلى Rust **1.100.0** (يثبّته المستودع في `rust-toolchain.toml`) وبيئة بناء سطح مكتب
+تحتاج إلى Rust **1.100.1** (يثبّته المستودع في `rust-toolchain.toml`) وبيئة بناء سطح مكتب
 عاملة. على Debian/Ubuntu:
 
 ```sh
@@ -298,11 +298,11 @@ cargo build --release --locked
 ابنِ AppImage لـ Linux محلياً:
 
 ```sh
-cargo run -p xtask -- appimage 0.9.1 x86_64 target/release/dnsrace dist
+cargo run -p xtask -- appimage 0.9.2 x86_64 target/release/dnsrace dist
 ```
 
 يجمع الأمر AppDir، ويتحقق من مدخل سطح المكتب وبيانات AppStream عند توفر الأدوات، وينزّل
-`appimagetool` عند الحاجة، ويكتب `dist/dnsrace-0.9.1-x86_64.AppImage` مع ملف `.sha256`.
+`appimagetool` عند الحاجة، ويكتب `dist/dnsrace-0.9.2-x86_64.AppImage` مع ملف `.sha256`.
 
 ### ملف APK لأندرويد
 
@@ -323,7 +323,7 @@ cargo apk build --lib --release    # APK للإصدار
 `--lib` مطلوب لأن الحزمة تحتوي أيضاً على برنامج سطح مكتب. يُوقّع بناء الإصدار بمتغيرات
 `CARGO_APK_RELEASE_KEYSTORE` و`CARGO_APK_RELEASE_KEYSTORE_PASSWORD` و
 `CARGO_APK_RELEASE_KEY_ALIAS` و`CARGO_APK_RELEASE_KEY_PASSWORD` عند تعيينها؛ ويستخدم ملف إصدار
-0.9.1 مخزن مفاتيح التصحيح ما لم توفر أسرار CI مفتاحاً خاصاً.
+0.9.2 مخزن مفاتيح التصحيح ما لم توفر أسرار CI مفتاحاً خاصاً.
 
 شغّل الاختبارات والفحوص:
 
