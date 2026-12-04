@@ -108,14 +108,20 @@ jobs:
         run: cargo build --release --locked
 
   cross-platform:
-    name: build check (${{ matrix.runner }})
+    name: build check (${{ matrix.name }})
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: windows-latest
-          - runner: macos-15-intel
-          - runner: macos-latest
+          - name: windows-x86_64
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - name: macos-x86_64
+            runner: macos-15-intel
+            target: x86_64-apple-darwin
+          - name: macos-aarch64
+            runner: macos-15-intel
+            target: aarch64-apple-darwin
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
@@ -123,8 +129,9 @@ jobs:
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_VERSION }}
+          targets: ${{ matrix.target }}
       - name: Build release binary
-        run: cargo build --release --locked
+        run: cargo build --release --locked --target "${{ matrix.target }}"
 
   android:
     name: Android debug APK
