@@ -122,7 +122,7 @@ jobs:
         run: cargo build --release --locked
 
   cross-platform:
-    name: build check (${{ matrix.name }})
+    name: compile check (${{ matrix.name }})
     strategy:
       fail-fast: false
       matrix:
@@ -147,11 +147,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
-      - name: Build release binary
-        env:
-          CARGO_PROFILE_RELEASE_LTO: "false"
-          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-        run: cargo build --release --locked --target "${{ matrix.target }}"
+      - name: Check release binary
+        # Type-checking is enough on every push. The nightly snapshot and the release workflow
+        # still build and link real binaries for every target.
+        run: cargo check --release --locked --target "${{ matrix.target }}"
 
   android:
     name: Android debug APK
