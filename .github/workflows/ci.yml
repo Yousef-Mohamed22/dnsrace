@@ -15,6 +15,10 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # CI rebuilds from a fresh checkout; incremental state costs more than it saves.
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  CARGO_PROFILE_TEST_DEBUG: line-tables-only
   RUSTFLAGS: -D warnings
   RUST_VERSION: "1.100.1"
 
@@ -163,7 +167,7 @@ jobs:
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_VERSION }}
-          targets: armv7-linux-androideabi,aarch64-linux-android,x86_64-linux-android
+          targets: aarch64-linux-android
       - uses: Swatinem/rust-cache@v2
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -179,8 +183,10 @@ jobs:
           echo "$ANDROID_SDK_ROOT/build-tools/36.0.0" >> "$GITHUB_PATH"
       - name: Install cargo-apk
         run: cargo install cargo-apk --version 0.10.0 --locked
-      - name: Build debug APK
-        run: cargo apk build --lib
+      - name: Build debug APK (arm64)
+        # One ABI is enough for the per-push compile check. The nightly snapshot and release
+        # workflows build the full armv7/aarch64/x86_64 APK.
+        run: cargo apk build --lib --target aarch64-linux-android
       - name: Verify APK manifest and native code
         run: |
           version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)"
@@ -194,9 +200,7 @@ jobs:
           grep -q "uses-permission: name='android.permission.INTERNET'" badging.txt
           grep -q "uses-permission: name='android.permission.ACCESS_NETWORK_STATE'" badging.txt
           test "$(grep -c '^uses-permission:' badging.txt)" -eq 2
-          for abi in arm64-v8a armeabi-v7a x86_64; do
-            grep -q "'${abi}'" badging.txt
-          done
+          grep -q "'arm64-v8a'" badging.txt
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
