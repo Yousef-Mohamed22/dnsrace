@@ -87,8 +87,8 @@ available for scripts and servers.
 | Android 8.0+ | `dnsrace-0.9.2-android-release-debugkey.apk` |
 
 Every release includes `SHA256SUMS.txt`; AppImages and the Android APK also have individual
-`.sha256` files. Pushes to `main` produce separate snapshot builds from the **Main snapshot**
-workflow; those artifacts are development snapshots, not tagged releases.
+`.sha256` files. The **Main snapshot** workflow produces development snapshots nightly and on
+demand; those artifacts are not tagged releases.
 
 The 0.9.2 APK is signed with the Android debug keystore, not a Play Store release key. It is
 fine for sideloading and testing.

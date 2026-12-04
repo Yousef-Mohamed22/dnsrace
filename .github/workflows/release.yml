@@ -58,6 +58,10 @@ jobs:
         with:
           toolchain: ${{ env.RUST_VERSION }}
 
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.arch }}
+
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
@@ -131,6 +135,8 @@ jobs:
         with:
           toolchain: ${{ env.RUST_VERSION }}
 
+      - uses: Swatinem/rust-cache@v2
+
       - name: Build release binary
         run: cargo build --release --locked
 
@@ -173,6 +179,10 @@ jobs:
         with:
           toolchain: ${{ env.RUST_VERSION }}
           targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
 
       - name: Build release binary
         run: cargo build --release --locked --target "${{ matrix.target }}"
@@ -258,6 +268,8 @@ jobs:
         with:
           toolchain: ${{ env.RUST_VERSION }}
           targets: armv7-linux-androideabi,aarch64-linux-android,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
