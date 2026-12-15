@@ -2,7 +2,7 @@
 
 [English](README.md) · [العربية](README_AR.md)
 
-<img width="1366" height="768" alt="dnsrace EN" src="https://github.com/user-attachments/assets/4fff4dab-ef43-4395-8c19-07117fd1a429" />
+<img width="1366" height="768" alt="dnsrace en" src="https://github.com/user-attachments/assets/377ca42f-0e02-495a-84e0-0fe40c4c6869" />
 
 > Find the fastest DNS resolver for **your** connection, then apply it in one click.
 
