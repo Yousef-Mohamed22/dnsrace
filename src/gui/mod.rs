@@ -60,7 +60,8 @@ pub fn run() -> eframe::Result {
 
 /// Registers a running AppImage with the desktop so the compositor can find its icon and name.
 /// The AppImage runtime does not install a desktop entry, and Wayland ignores client-side window
-/// icons, so without this the taskbar falls back to the generic Wayland icon.
+/// icons, so without this the taskbar falls back to the generic Wayland icon. The generated entry
+/// is hidden from application menus with `NoDisplay=true`; it is only there for the compositor.
 #[cfg(target_os = "linux")]
 fn integrate_appimage() {
     let Some(appimage) = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from) else {
@@ -69,6 +70,11 @@ fn integrate_appimage() {
     let Some(data) = dirs::data_dir() else {
         return;
     };
+    integrate_appimage_in(&appimage, &data);
+}
+
+#[cfg(target_os = "linux")]
+fn integrate_appimage_in(appimage: &std::path::Path, data: &std::path::Path) {
     let icons = data.join("icons/hicolor/256x256/apps");
     if let Err(error) = std::fs::create_dir_all(&icons) {
         eprintln!("dnsrace: could not create icon directory: {error}");
@@ -83,14 +89,27 @@ fn integrate_appimage() {
         }
     }
     let desktop = data.join("applications").join(format!("{APP_ID}.desktop"));
+    let exec = desktop_exec(appimage);
+    let entry = desktop_entry(&exec);
     if desktop.exists() {
-        return;
-    }
-    if let Some(parent) = desktop.parent() {
+        let Ok(existing) = std::fs::read_to_string(&desktop) else {
+            return;
+        };
+        // Upgrade entries written by earlier versions (which were visible in menus), but leave
+        // an already hidden or custom desktop entry (and any keys the desktop added) alone.
+        let already_hidden = existing.lines().any(|line| line.trim() == "NoDisplay=true");
+        if !is_generated_desktop_entry(&existing) || already_hidden {
+            return;
+        }
+    } else if let Some(parent) = desktop.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    let exec = desktop_exec(&appimage);
-    let entry = format!(
+    let _ = std::fs::write(desktop, entry);
+}
+
+#[cfg(target_os = "linux")]
+fn desktop_entry(exec: &str) -> String {
+    format!(
         "[Desktop Entry]\n\
          Type=Application\n\
          Name=dnsrace\n\
@@ -102,9 +121,25 @@ fn integrate_appimage() {
          Categories=Network;\n\
          Keywords=DNS;resolver;latency;benchmark;privacy;security;\n\
          StartupNotify=true\n\
-         StartupWMClass={APP_ID}\n"
-    );
-    let _ = std::fs::write(desktop, entry);
+         StartupWMClass={APP_ID}\n\
+         NoDisplay=true\n"
+    )
+}
+
+#[cfg(target_os = "linux")]
+fn is_generated_desktop_entry(text: &str) -> bool {
+    let icon = format!("Icon={APP_ID}");
+    let wmclass = format!("StartupWMClass={APP_ID}");
+    let lines: Vec<&str> = text.lines().map(str::trim).collect();
+    let has = |expected: &str| lines.contains(&expected);
+    has("[Desktop Entry]")
+        && has("Name=dnsrace")
+        && has("GenericName=DNS Benchmark")
+        && has("Comment=Find and apply the fastest DNS resolver for your connection")
+        && has(&icon)
+        && has(&wmclass)
+        && lines.iter().any(|line| line.starts_with("Exec="))
+        && !lines.iter().any(|line| line.starts_with("TryExec="))
 }
 
 /// Quotes one path for the desktop entry `Exec` key.

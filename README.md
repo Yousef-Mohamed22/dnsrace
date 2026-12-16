@@ -371,7 +371,8 @@ controls, and check accessibility, touch sizes, large text and safe areas.
 - `src/diagnostics.rs` — the copyable support report.
 - `src/transfer.rs` — custom-resolver and favourite import/export.
 - `src/config.rs` — settings, history and applied-state persistence.
-- `packaging/` — AppImage assets, Android resources and the icon build script.
+- `xtask/` — repository maintenance tasks: icon generation and AppImage assembly.
+- `packaging/` — icons, desktop and AppStream metadata, and Android resources.
 
 ## License
 

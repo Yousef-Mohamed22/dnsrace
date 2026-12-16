@@ -1,9 +1,11 @@
 # dnsrace Android packaging
 
-dnsrace 0.8.0 ships as one universal debug-signed APK. It is a 100% Rust
-application built with `cargo-apk` 0.10 and an `android-native-activity`
-entry point. There is no Java/Kotlin code, no `VpnService`, no root, and no
-background service: Android is a benchmark and guided-setup app only.
+dnsrace 0.9.2 ships as one universal APK. By default the release workflow signs
+it with a generated debug keystore; configuring the Android signing secrets
+produces a release-key-signed APK instead. It is a 100% Rust application built
+with `cargo-apk` 0.10 and an `android-native-activity` entry point. There is no
+Java/Kotlin code, no `VpnService`, no root, and no background service: Android
+is a benchmark and guided-setup app only.
 
 ## Toolchain
 
@@ -18,7 +20,7 @@ Point the build at the SDK and NDK:
 
 ```sh
 export ANDROID_HOME="$HOME/Android/Sdk"
-export NDK_HOME="$HOME/Android/android-ndk-r30"
+export ANDROID_NDK_HOME="$HOME/Android/android-ndk-r30"
 ```
 
 NDK r27c tops out at platform 35; cargo-apk rejects API 36 with it. Use r30 or
@@ -36,8 +38,8 @@ selects the compiled-against `platforms/android-36/android.jar`; cargo-apk
 cargo run -p xtask -- icons
 cargo apk build --lib
 mkdir -p dist
-cp target/debug/apk/dnsrace.apk dist/dnsrace-0.8.0-android-debug.apk
-aapt2 dump badging dist/dnsrace-0.8.0-android-debug.apk
+cp target/debug/apk/dnsrace.apk dist/dnsrace-0.9.2-android-debug.apk
+aapt2 dump badging dist/dnsrace-0.9.2-android-debug.apk
 ```
 
 `--lib` is required because the crate also has a desktop binary; without it
@@ -51,12 +53,13 @@ export CARGO_APK_RELEASE_KEYSTORE="$HOME/.android/debug.keystore"
 export CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android
 cargo apk build --lib --release
 cp target/release/apk/dnsrace.apk \
-  dist/dnsrace-0.8.0-android-release-debugkey.apk
+  dist/dnsrace-0.9.2-android-release-debugkey.apk
 ```
 
-`[profile.release]` uses `lto`, `codegen-units = 1`, and `strip = "strip"`; the
-result is about 14 MB instead of the debug APK's 146 MB. Release APKs compress
-the `.so` files, so `[package.metadata.android.application]` sets
+`[profile.release]` uses `lto`, `codegen-units = 1`, and `strip = true`, and
+`[package.metadata.android]` sets `strip = "strip"` for the native libraries;
+the result is about 15 MB instead of the much larger debug APK. Release APKs
+compress the `.so` files, so `[package.metadata.android.application]` sets
 `extract_native_libs = true`. Put it under `application`, not at the top level
 of `[package.metadata.android]`, or cargo-apk silently ignores it and install
 fails with `Failed to extract native libraries, res=-2`.
@@ -66,25 +69,25 @@ use). They install normally on Android 8.0+ and in Waydroid (the x86_64 ABI is
 included for that reason), but they are not suitable for Play Store
 distribution.
 
-## Release signing (later)
+## Release signing
 
-The release workflow reads a real keystore from CI secrets when one is
-configured:
+The release workflow reads a real keystore from the CI secrets
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+`ANDROID_KEY_PASSWORD`. When `ANDROID_KEYSTORE_BASE64` is present it decodes the
+keystore, passes `CARGO_APK_RELEASE_KEYSTORE` and the other signing variables
+to `cargo-apk`, and publishes `dnsrace-0.9.2-android.apk`.
 
-- `CARGO_APK_RELEASE_KEYSTORE`
-- `CARGO_APK_RELEASE_KEYSTORE_PASSWORD`
-
-The key alias and key password are supplied to the signing step alongside
-those variables. If a signed release is requested without a keystore, the
-release job must fail clearly instead of silently publishing a debug APK.
-For 0.8.0 the phone artifact is
-`dnsrace-0.8.0-android-release-debugkey.apk` and the larger dev artifact is
-`dnsrace-0.8.0-android-debug.apk`; both are debug-key signed.
+When the keystore secret is absent, the workflow generates a temporary debug
+keystore and publishes `dnsrace-0.9.2-android-release-debugkey.apk` instead;
+it does not fail the release. The larger development artifact
+`dnsrace-0.9.2-android-debug.apk` is built manually with the debug command
+above. Both fallback artifacts are debug-key signed and not suitable for Play
+Store distribution.
 
 ## Phone testing
 
 ```sh
-adb install -r dist/dnsrace-0.8.0-android-release-debugkey.apk
+adb install -r dist/dnsrace-0.9.2-android-release-debugkey.apk
 adb shell am start -W -n \
   io.github.yousef_mohamed22.dnsrace/android.app.NativeActivity
 ```

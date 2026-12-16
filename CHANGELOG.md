@@ -2,6 +2,23 @@
 
 All notable changes to dnsrace are listed here.
 
+## [Unreleased]
+
+### Fixed
+
+- **The Linux AppImage no longer adds an application menu entry.** The desktop entry it writes
+  for the Wayland icon and window name now sets `NoDisplay=true`, and entries created by 0.9.2 are
+  upgraded in place while custom or packaged entries are left untouched.
+- **Resolver import uses the same endpoint validation as the custom-resolver editor.** Plain
+  `address:port` endpoints are accepted, private or malformed encrypted endpoints are skipped,
+  and unsupported export versions are rejected with a clear error.
+
+### Changed
+
+- Updated the Android packaging guide for 0.9.2, the actual signing fallback and the current
+  Rust/xtask build steps. README packaging descriptions now describe `xtask` and `packaging/`
+  accurately.
+
 ## [0.9.2]
 
 ### Fixed

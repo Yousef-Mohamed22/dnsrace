@@ -334,3 +334,105 @@ fn appimage_exec_paths_are_quoted() {
         "\"/tmp/a b/\\\"\\$x\\\".AppImage\""
     );
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn appimage_desktop_entry_is_hidden() {
+    let exec = crate::gui::desktop_exec(std::path::Path::new("/tmp/dnsrace.AppImage"));
+    let entry = crate::gui::desktop_entry(&exec);
+    assert!(entry.contains("NoDisplay=true"), "{entry}");
+    assert!(entry.contains(&format!("Exec={exec}")), "{entry}");
+    assert!(entry.contains("Icon=io.github.yousef_mohamed22.dnsrace"));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn appimage_integration_creates_hidden_entry_and_updates_old_generated_entry() {
+    use std::fs;
+    use std::path::{Path, PathBuf};
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn temp_dir() -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "dnsrace-appimage-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    let dir = temp_dir();
+    let data = dir.join("data");
+    let appimage = dir.join("dnsrace.AppImage");
+    crate::gui::integrate_appimage_in(&appimage, &data);
+
+    let desktop = data.join("applications/io.github.yousef_mohamed22.dnsrace.desktop");
+    let content = fs::read_to_string(&desktop).unwrap();
+    assert!(content.contains("NoDisplay=true"), "{content}");
+    assert!(content.contains("Exec=\"/"), "{content}");
+    assert!(
+        data.join("icons/hicolor/256x256/apps/io.github.yousef_mohamed22.dnsrace.png")
+            .exists()
+    );
+    assert!(data.join("icons/hicolor/256x256/apps/dnsrace.png").exists());
+
+    // An entry written by 0.9.2 (with keys added by KDE) is updated instead of left hidden=false.
+    let old_entry = "[Desktop Entry]\n\
+         Categories=Network;\n\
+         Comment=Find and apply the fastest DNS resolver for your connection\n\
+         Exec=/old/place/dnsrace-0.9.2-x86_64.AppImage\n\
+         GenericName=DNS Benchmark\n\
+         Icon=io.github.yousef_mohamed22.dnsrace\n\
+         Keywords=DNS;resolver;latency;benchmark;privacy;security;\n\
+         Name=dnsrace\n\
+         NoDisplay=false\n\
+         Path=\n\
+         PrefersNonDefaultGPU=false\n\
+         StartupNotify=true\n\
+         StartupWMClass=io.github.yousef_mohamed22.dnsrace\n\
+         Terminal=false\n\
+         TerminalOptions=\n\
+         Type=Application\n\
+         X-KDE-SubstituteUID=false\n\
+         X-KDE-Username=\n";
+    fs::write(&desktop, old_entry).unwrap();
+    let moved = dir.join("moved/App With Space.AppImage");
+    crate::gui::integrate_appimage_in(&moved, &data);
+    let updated = fs::read_to_string(&desktop).unwrap();
+    assert!(updated.contains("NoDisplay=true"), "{updated}");
+    assert!(!updated.contains("NoDisplay=false"), "{updated}");
+    assert!(
+        updated.contains("Exec=\"/") && updated.contains("App With Space.AppImage\""),
+        "{updated}"
+    );
+
+    // Once hidden, later launches leave the entry and any desktop-added keys alone.
+    fs::write(&desktop, format!("{updated}X-KDE-Extra=true\n")).unwrap();
+    crate::gui::integrate_appimage_in(&moved, &data);
+    assert!(
+        fs::read_to_string(&desktop)
+            .unwrap()
+            .contains("X-KDE-Extra=true")
+    );
+
+    // A desktop entry the user or a package installed is not overwritten.
+    let custom = "[Desktop Entry]\n\
+         Type=Application\n\
+         Name=My DNS\n\
+         Exec=/usr/bin/mydns\n\
+         Icon=mydns\n";
+    fs::write(&desktop, custom).unwrap();
+    crate::gui::integrate_appimage_in(&moved, &data);
+    assert_eq!(fs::read_to_string(&desktop).unwrap(), custom);
+
+    // The generated entry check itself accepts the KDE-rewritten 0.9.2 entry and rejects custom ones.
+    assert!(crate::gui::is_generated_desktop_entry(old_entry));
+    assert!(!crate::gui::is_generated_desktop_entry(custom));
+    assert!(Path::new(&desktop).exists());
+
+    let _ = fs::remove_dir_all(&dir);
+}
