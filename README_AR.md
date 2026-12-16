@@ -357,7 +357,8 @@ cargo clippy --all-targets --locked -- -D warnings
 - `src/diagnostics.rs` — تقرير الدعم القابل للنسخ.
 - `src/transfer.rs` — استيراد وتصدير الخوادم المخصصة والمفضلة.
 - `src/config.rs` — حفظ الإعدادات والسجل وحالة التطبيق.
-- `packaging/` — أصول AppImage وموارد أندرويد وسكربت بناء الأيقونة.
+- `xtask/` — مهام صيانة المستودع: توليد الأيقونات وتجميع AppImage.
+- `packaging/` — الأيقونات وبيانات سطح المكتب وAppStream وموارد أندرويد.
 
 ## الترخيص
 

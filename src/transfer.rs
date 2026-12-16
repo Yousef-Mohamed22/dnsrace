@@ -6,9 +6,11 @@
 use serde::{Deserialize, Serialize};
 
 use crate::config::{CustomResolver, Settings};
+use crate::providers;
 use crate::servers::Protocol;
 
 const FORMAT: &str = "dnsrace-resolvers";
+const VERSION: u32 = 1;
 
 #[derive(Serialize, Deserialize)]
 struct ExportFile {
@@ -30,7 +32,7 @@ pub struct ImportSummary {
 pub fn export(settings: &Settings) -> Result<String, String> {
     let file = ExportFile {
         format: FORMAT.to_owned(),
-        version: 1,
+        version: VERSION,
         resolvers: settings.custom.clone(),
         favourites: settings.favorites.iter().cloned().collect(),
     };
@@ -42,6 +44,12 @@ pub fn import(text: &str, settings: &mut Settings) -> Result<ImportSummary, Stri
         serde_json::from_str(text).map_err(|error| format!("invalid resolver file: {error}"))?;
     if file.format != FORMAT {
         return Err("not a dnsrace resolver export".to_owned());
+    }
+    if file.version != VERSION {
+        return Err(format!(
+            "unsupported resolver export version {} (expected {VERSION})",
+            file.version
+        ));
     }
     let mut summary = ImportSummary::default();
     for resolver in file.resolvers {
@@ -70,15 +78,20 @@ fn same(left: &CustomResolver, right: &CustomResolver) -> bool {
 }
 
 fn valid(resolver: &CustomResolver) -> bool {
-    let name = resolver.name.trim();
-    let endpoint = resolver.endpoint.trim();
-    if name.is_empty() || endpoint.is_empty() || endpoint.chars().any(char::is_whitespace) {
+    if resolver.name.trim().is_empty() {
         return false;
     }
     match resolver.protocol {
-        Protocol::Doh => endpoint.starts_with("https://") || endpoint.starts_with("http://"),
-        Protocol::Dot => !endpoint.contains("://"),
-        Protocol::Udp | Protocol::Tcp => endpoint.parse::<std::net::IpAddr>().is_ok(),
+        Protocol::Udp | Protocol::Tcp => {
+            providers::custom_plain(&resolver.name, &resolver.endpoint).is_ok()
+        }
+        Protocol::Dot => providers::custom_dot(
+            &resolver.name,
+            &resolver.endpoint,
+            resolver.address.as_deref(),
+        )
+        .is_ok(),
+        Protocol::Doh => providers::custom_doh(&resolver.name, &resolver.endpoint).is_ok(),
     }
 }
 
@@ -136,5 +149,59 @@ mod tests {
     fn a_foreign_file_is_refused() {
         let mut settings = Settings::default();
         assert!(import("{\"format\":\"other\"}", &mut settings).is_err());
+    }
+
+    #[test]
+    fn import_accepts_plain_address_with_port() {
+        let text = format!(
+            r#"{{"format":"{FORMAT}","version":1,"resolvers":[
+                {{"name":"Mine","protocol":"Udp","endpoint":"1.2.3.4:5353"}}
+            ],"favourites":[]}}"#
+        );
+        let mut settings = Settings::default();
+        let summary = import(&text, &mut settings).unwrap();
+        assert_eq!(summary.added_resolvers, 1);
+        assert_eq!(summary.skipped, 0);
+        assert_eq!(settings.custom[0].endpoint, "1.2.3.4:5353");
+    }
+
+    #[test]
+    fn import_validates_endpoints_like_the_editor() {
+        let text = format!(
+            r#"{{"format":"{FORMAT}","version":1,"resolvers":[
+                {{"name":"Loopback","protocol":"Udp","endpoint":"127.0.0.1"}},
+                {{"name":"Empty DoT","protocol":"Dot","endpoint":""}},
+                {{"name":"Private DoT","protocol":"Dot","endpoint":"dns.example.com","address":"127.0.0.1"}},
+                {{"name":"Short DoH","protocol":"Doh","endpoint":"https://"}},
+                {{"name":"Bare DoH","protocol":"Doh","endpoint":"dns.example.com"}},
+                {{"name":"Good DoT","protocol":"Dot","endpoint":"dns.example.com","address":"1.2.3.4"}},
+                {{"name":"Good DoH","protocol":"Doh","endpoint":"https://dns.example/dns-query"}}
+            ],"favourites":[]}}"#
+        );
+        let mut settings = Settings::default();
+        let summary = import(&text, &mut settings).unwrap();
+        assert_eq!(summary.added_resolvers, 2);
+        assert_eq!(summary.skipped, 5);
+        assert_eq!(
+            settings
+                .custom
+                .iter()
+                .map(|resolver| resolver.name.as_str())
+                .collect::<Vec<_>>(),
+            vec!["Good DoT", "Good DoH"]
+        );
+    }
+
+    #[test]
+    fn unsupported_export_version_is_refused() {
+        let text = format!(
+            r#"{{"format":"{FORMAT}","version":2,"resolvers":[
+                {{"name":"Mine","protocol":"Doh","endpoint":"https://dns.example/dns-query"}}
+            ],"favourites":[]}}"#
+        );
+        let mut settings = Settings::default();
+        let error = import(&text, &mut settings).unwrap_err();
+        assert!(error.contains("version"), "{error}");
+        assert!(settings.custom.is_empty());
     }
 }
