@@ -486,9 +486,13 @@ fn tls_config() -> Arc<rustls::ClientConfig> {
                 roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
             }
             Arc::new(
-                rustls::ClientConfig::builder()
-                    .with_root_certificates(roots)
-                    .with_no_client_auth(),
+                rustls::ClientConfig::builder_with_provider(Arc::new(
+                    rustls::crypto::aws_lc_rs::default_provider(),
+                ))
+                .with_safe_default_protocol_versions()
+                .expect("aws-lc-rs supports the safe default TLS protocol versions")
+                .with_root_certificates(roots)
+                .with_no_client_auth(),
             )
         })
         .clone()
@@ -563,8 +567,7 @@ mod tests {
 
     #[test]
     fn builds_a_tls_configuration() {
-        // Exactly one rustls crypto provider must be enabled. With both aws-lc and ring enabled,
-        // ClientConfig::builder() panics at the first DoT connection.
+        // DoT explicitly selects aws-lc-rs for TLS 1.3 post-quantum key exchange support.
         let config = tls_config();
         assert!(!config.alpn_protocols.iter().any(|p| p.is_empty()));
     }
