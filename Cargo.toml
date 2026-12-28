@@ -16,7 +16,7 @@ default-members = ["."]
 resolver = "3"
 
 # cargo-apk 0.10 manifest. `target_sdk_version` is also the compile SDK: cargo-apk
-# compiles resources against `platforms/android-36/android.jar`.
+# compiles resources against `platforms/android-37/android.jar` (37.2 is linked to 37).
 [package.metadata.android]
 package = "io.github.yousef_mohamed22.dnsrace"
 apk_name = "dnsrace"
@@ -31,7 +31,7 @@ strip = "strip"
 
 [package.metadata.android.sdk]
 min_sdk_version = 26
-target_sdk_version = 36
+target_sdk_version = 37
 
 [[package.metadata.android.uses_permission]]
 name = "android.permission.INTERNET"

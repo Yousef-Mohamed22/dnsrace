@@ -27,7 +27,7 @@ Private DNS (أندرويد 9 فأحدث) أو DNS لكل شبكة Wi-Fi (أند
 - **واجهة واحدة متكيفة لسطح المكتب والهاتف.** سطح المكتب يستخدم شريط تنقل جانبي وجدول خوادم
   كثيفاً ولوحة تفاصيل. أندرويد يستخدم شريط تطبيق وتنقلاً سفلياً وأزرار لمس 48 dp وبطاقات
   خوادم ونوافذ سفلية. يتكيف تخطيط الهاتف تلقائياً مع شاشات 360 dp و320 dp دون تمرير أفقي.
-- **أندرويد 8.0 فأحدث.** الحد الأدنى API 26، والهدف API 36، مع مكتبات `arm64-v8a` و
+- **أندرويد 8.0 فأحدث.** الحد الأدنى API 26، والهدف API 37، مع مكتبات `arm64-v8a` و
   `armeabi-v7a` و`x86_64` في ملف APK واحد. التطبيق 100% بلغة Rust؛ لا يوجد كود Java أو
   Kotlin أو Shell.
 - **إعداد Private DNS موجّه.** يحصل أندرويد 9 فأحدث على اسم مضيف DoT مقيس (أو اسم مضيف المزود
@@ -99,8 +99,7 @@ chmod +x dnsrace-0.9.2-x86_64.AppImage
 ./dnsrace-0.9.2-x86_64.AppImage --appimage-extract-and-run
 ```
 
-يُبنى AppImage لـ x86_64 على Ubuntu 22.04 وaarch64 على Ubuntu 24.04؛ يحتاج كلاهما إلى glibc
-ومكدس سطح مكتب حديثين نسبياً. يفضّل التطبيق Wayland الأصلي عندما يكون compositor متاحاً،
+يُبنى كلا معماري AppImage على Ubuntu 26.04؛ يحتاجان إلى glibc ومكدس سطح مكتب حديثين نسبياً. يفضّل التطبيق Wayland الأصلي عندما يكون compositor متاحاً،
 ويعود إلى X11 عند عدم توفره حتى لو كان XWayland موجوداً. يستخدم تثبيت إعدادات DNS أداة
 NetworkManager (`nmcli`) عند
 توفرها، وإلا systemd-resolved (`resolvectl`). قد يطلب سطح المكتب إذناً عبر polkit.
@@ -305,8 +304,8 @@ cargo run -p xtask -- appimage 0.9.2 x86_64 target/release/dnsrace dist
 
 ### ملف APK لأندرويد
 
-تحتاج إلى Java 17، ومنصة Android SDK 36، وأدوات البناء 36.0.0، وNDK **30.0.16248370**،
-و`cargo-apk` 0.10.0. إن NDK r27 قديم جداً لـ compileSdk 36.
+تحتاج إلى Java 27، ومنصة Android SDK 37.2 ‏(`platforms;android-37.2`)، وأدوات البناء 37.0.0،
+وNDK **30.0.16248370**، و`cargo-apk` 0.10.0. إن NDK r27 قديم جداً لـ compileSdk 37.
 
 ```sh
 rustup target add armv7-linux-androideabi aarch64-linux-android x86_64-linux-android
@@ -314,6 +313,8 @@ cargo install cargo-apk --version 0.10.0 --locked
 
 export ANDROID_HOME="$HOME/Android/Sdk"
 export ANDROID_NDK_HOME="$HOME/Android/android-ndk-r30"
+# يتوقع cargo-apk 0.10 مجلد منصة برقم صحيح بدلاً من android-37.2.
+ln -sfn android-37.2 "$ANDROID_HOME/platforms/android-37"
 
 cargo apk build --lib              # APK للتطوير
 cargo apk build --lib --release    # APK للإصدار
