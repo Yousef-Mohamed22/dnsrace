@@ -1,9 +1,9 @@
 ---
 name: Feature request
-about: Suggest an idea for this project
+about: Suggest an idea for dnsrace
 title: ''
 labels: ''
-assignees: Yousef-Mohamed22
+assignees: ''
 type: Feature
 
 ---

@@ -294,7 +294,7 @@ Downloads by default, or to the folder chosen in Settings.
 
 ## Building from source
 
-You need Rust **1.100.1** (the repository pins it in `rust-toolchain.toml`) and a working desktop
+You need Rust **1.101.0** (the repository pins it in `rust-toolchain.toml`) and a working desktop
 build environment. On Debian/Ubuntu:
 
 ```sh

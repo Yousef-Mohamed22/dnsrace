@@ -6,6 +6,7 @@
 //! failures with a non-zero exit status.
 
 use std::env;
+use std::fmt::Write as _;
 use std::fs::{self, File};
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
@@ -380,5 +381,31 @@ fn sha256_file(path: &Path) -> Result<String, String> {
         }
         hasher.update(&buffer[..read]);
     }
-    Ok(format!("{:x}", hasher.finalize()))
+    let digest = hasher.finalize();
+    let bytes: &[u8] = digest.as_ref();
+    let mut hex = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        write!(&mut hex, "{byte:02x}").expect("writing to a String cannot fail");
+    }
+    Ok(hex)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sha256_file;
+    use std::fs;
+
+    #[test]
+    fn sha256_file_returns_lowercase_hex_for_known_content() {
+        let path =
+            std::env::temp_dir().join(format!("dnsrace-xtask-sha256-{}.bin", std::process::id()));
+        fs::write(&path, b"abc").expect("write test input");
+        let actual = sha256_file(&path);
+        fs::remove_file(&path).expect("remove test input");
+
+        assert_eq!(
+            actual.expect("hash test input"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
 }

@@ -2,7 +2,7 @@
 name = "dnsrace"
 version = "0.9.2"
 edition = "2024"
-rust-version = "1.100.1"
+rust-version = "1.101.0"
 description = "Find the fastest DNS resolver for your connection, with a native desktop interface"
 license = "MIT"
 readme = "README.md"
@@ -50,26 +50,25 @@ config_changes = "orientation|keyboardHidden|screenSize|density|screenLayout|sma
 resizeable_activity = true
 
 [dependencies]
-dirs = "7"
-eframe = { version = "0.38", default-features = false }
-egui_extras = "0.38"
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
-rustls-native-certs = "0.8"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-sha2 = "0.11"
-sys-locale = "0.3"
-zip = { version = "9", default-features = false, features = ["deflate"] }
-tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util"] }
-tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
-unicode-bidi = { version = "0.3", features = ["hardcoded-data"] }
-# Keep rustls on the ring provider configured above. ureq 3.6 enables aws-lc-rs by default,
-# which would enable both providers and make rustls panic when it cannot choose one.
-ureq = { version = "3.5", default-features = false, features = ["gzip", "platform-verifier", "rustls-no-provider", "rustls-webpki-roots"] }
-webpki-roots = "1"
+dirs = "7.0.0"
+eframe = { version = "0.38.1", default-features = false }
+egui_extras = "0.38.1"
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12", "logging"] }
+rustls-native-certs = "0.8.5"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+sys-locale = "0.3.2"
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
+tokio = { version = "1.55.1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12", "logging"] }
+unicode-bidi = { version = "0.3.18", features = ["hardcoded-data"] }
+# Use aws-lc-rs for DoT and ureq; rustls 0.23.49 deprecates ring because it lacks post-quantum support.
+ureq = { version = "3.6.1", default-features = false, features = ["gzip", "platform-verifier", "rustls"] }
+webpki-roots = "1.0.12"
 
 [target.'cfg(target_os = "linux")'.dependencies.eframe]
-version = "0.38"
+version = "0.38.1"
 default-features = false
 features = [
     "glow",
@@ -85,21 +84,21 @@ features = [
 # The Linux entry point forces Wayland first and retries on X11, which needs winit's platform
 # event-loop extension traits directly.
 [target.'cfg(target_os = "linux")'.dependencies]
-winit = "0.30"
+winit = "0.30.13"
 
 [target.'cfg(target_os = "windows")'.dependencies.eframe]
-version = "0.38"
+version = "0.38.1"
 default-features = false
 features = ["wgpu", "accesskit", "clipboard", "default_fonts", "links", "system_fonts"]
 
 [target.'cfg(target_os = "macos")'.dependencies.eframe]
-version = "0.38"
+version = "0.38.1"
 default-features = false
 features = ["wgpu", "accesskit", "clipboard", "default_fonts", "links", "system_fonts"]
 
 [target.'cfg(target_os = "android")'.dependencies]
 # `accesskit` is rejected by eframe with `android-native-activity`; desktop builds keep it.
-eframe = { version = "0.38", default-features = false, features = [
+eframe = { version = "0.38.1", default-features = false, features = [
     "glow",
     "clipboard",
     "default_fonts",
@@ -107,16 +106,17 @@ eframe = { version = "0.38", default-features = false, features = [
     "system_fonts",
     "android-native-activity",
 ] }
-winit = "0.30"
-jni = "0.22"
+winit = "0.30.13"
+jni = "0.22.5"
 
 [target.'cfg(windows)'.build-dependencies]
-winresource = "0.1"
+winresource = "0.1.34"
 
 [dev-dependencies]
-base64 = "0.23"
-egui_kittest = "0.38"
-serde_json = "1"
+base64 = "0.23.1"
+egui_kittest = "0.38.1"
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "pem"] }
+serde_json = "1.0.157"
 
 [profile.release]
 opt-level = 3
