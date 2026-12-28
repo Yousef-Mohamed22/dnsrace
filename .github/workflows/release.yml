@@ -18,7 +18,7 @@ concurrency:
 jobs:
   validate:
     name: Validate release tag
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Check version and release notes
@@ -43,10 +43,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: ubuntu-22.04
+          - runner: ubuntu-26.04
             arch: x86_64
             file_arch: x86-64
-          - runner: ubuntu-24.04-arm
+          - runner: ubuntu-26.04-arm
             arch: aarch64
             file_arch: aarch64
     runs-on: ${{ matrix.runner }}
@@ -126,7 +126,7 @@ jobs:
   release-windows:
     name: Windows x86_64
     needs: validate
-    runs-on: windows-latest
+    runs-on: windows-2025-vs2026
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -164,10 +164,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15-intel
+          - runner: macos-26-intel
             arch: x86_64
             target: x86_64-apple-darwin
-          - runner: macos-15-intel
+          - runner: macos-26
             arch: aarch64
             target: aarch64-apple-darwin
     runs-on: ${{ matrix.runner }}
@@ -253,7 +253,7 @@ jobs:
   release-android:
     name: Android APK
     needs: validate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -261,7 +261,7 @@ jobs:
         uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "27"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
@@ -281,11 +281,12 @@ jobs:
       - name: Install Android platform, build tools, and NDK
         run: |
           sdkmanager --install \
-            "platforms;android-36" \
-            "build-tools;36.0.0" \
+            "platforms;android-37.2" \
+            "build-tools;37.0.0" \
             "ndk;30.0.16248370"
+          ln -sfn android-37.2 "$ANDROID_SDK_ROOT/platforms/android-37"
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/30.0.16248370" >> "$GITHUB_ENV"
-          echo "$ANDROID_SDK_ROOT/build-tools/36.0.0" >> "$GITHUB_PATH"
+          echo "$ANDROID_SDK_ROOT/build-tools/37.0.0" >> "$GITHUB_PATH"
 
       - name: Install cargo-apk
         run: cargo install cargo-apk --version 0.10.0 --locked
@@ -342,7 +343,7 @@ jobs:
   release:
     name: Publish GitHub release
     needs: [release-linux, release-windows, release-macos, release-android]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
 

@@ -25,7 +25,7 @@ env:
 jobs:
   fmt:
     name: rustfmt
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Install Rust
@@ -38,7 +38,7 @@ jobs:
 
   clippy:
     name: clippy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Install Rust
@@ -66,7 +66,7 @@ jobs:
 
   test:
     name: test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Install Rust
@@ -93,7 +93,7 @@ jobs:
 
   build-release:
     name: release build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Install Rust
@@ -128,13 +128,13 @@ jobs:
       matrix:
         include:
           - name: windows-x86_64
-            runner: windows-latest
+            runner: windows-2025-vs2026
             target: x86_64-pc-windows-msvc
           - name: macos-x86_64
-            runner: macos-15-intel
+            runner: macos-26-intel
             target: x86_64-apple-darwin
           - name: macos-aarch64
-            runner: macos-15-intel
+            runner: macos-26
             target: aarch64-apple-darwin
     runs-on: ${{ matrix.runner }}
     steps:
@@ -154,14 +154,14 @@ jobs:
 
   android:
     name: Android debug APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Install Java
         uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "27"
       - name: Install Rust
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
@@ -175,11 +175,12 @@ jobs:
       - name: Install Android platform, build tools, and NDK
         run: |
           sdkmanager --install \
-            "platforms;android-36" \
-            "build-tools;36.0.0" \
+            "platforms;android-37.2" \
+            "build-tools;37.0.0" \
             "ndk;30.0.16248370"
+          ln -sfn android-37.2 "$ANDROID_SDK_ROOT/platforms/android-37"
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/30.0.16248370" >> "$GITHUB_ENV"
-          echo "$ANDROID_SDK_ROOT/build-tools/36.0.0" >> "$GITHUB_PATH"
+          echo "$ANDROID_SDK_ROOT/build-tools/37.0.0" >> "$GITHUB_PATH"
       - name: Install cargo-apk
         run: cargo install cargo-apk --version 0.10.0 --locked
       - name: Build debug APK (arm64)
@@ -195,7 +196,7 @@ jobs:
           grep -q "package: name='io.github.yousef_mohamed22.dnsrace'" badging.txt
           grep -q "versionName='${version}'" badging.txt
           grep -q "minSdkVersion:'26'" badging.txt
-          grep -q "targetSdkVersion:'36'" badging.txt
+          grep -q "targetSdkVersion:'37'" badging.txt
           grep -q "uses-permission: name='android.permission.INTERNET'" badging.txt
           grep -q "uses-permission: name='android.permission.ACCESS_NETWORK_STATE'" badging.txt
           test "$(grep -c '^uses-permission:' badging.txt)" -eq 2

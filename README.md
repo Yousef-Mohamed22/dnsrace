@@ -31,7 +31,7 @@ available for scripts and servers.
   server table and a detail pane. Android uses an app bar, bottom navigation, 48 dp touch
   controls, server cards and bottom sheets. The phone layout reflows automatically and fits
   360 dp and 320 dp screens without horizontal scrolling.
-- **Android 8.0 and newer.** Minimum API 26, target API 36, with `arm64-v8a`,
+- **Android 8.0 and newer.** Minimum API 26, target API 37, with `arm64-v8a`,
   `armeabi-v7a` and `x86_64` native libraries in one APK. The app is 100% Rust; there is no
   Java, Kotlin or shell source code.
 - **Guided Private DNS setup.** Android 9+ gets a measured DoT hostname (or a clearly labelled
@@ -106,8 +106,8 @@ If your system does not have FUSE, use the AppImage's extract-and-run mode:
 ./dnsrace-0.9.2-x86_64.AppImage --appimage-extract-and-run
 ```
 
-The x86_64 AppImage is built on Ubuntu 22.04 and the aarch64 AppImage on Ubuntu 24.04; both
-need a reasonably recent glibc and desktop stack. The app prefers native Wayland when the
+Both AppImage architectures are built on Ubuntu 26.04; both need a reasonably recent glibc
+and desktop stack. The app prefers native Wayland when the
 compositor is reachable and falls back to X11 when it is not, even if XWayland is available.
 Installing DNS settings uses NetworkManager (`nmcli`) when available, otherwise
 systemd-resolved (`resolvectl`). A desktop polkit prompt may ask for permission.
@@ -319,8 +319,8 @@ are installed, downloads `appimagetool` when necessary, and writes
 
 ### Android APK
 
-You need Java 17, Android SDK platform 36, build-tools 36.0.0, NDK **30.0.16248370**, and
-`cargo-apk` 0.10.0. NDK r27 is too old for compileSdk 36.
+You need Java 27, Android SDK platform 37.2 (`platforms;android-37.2`), build-tools 37.0.0,
+NDK **30.0.16248370**, and `cargo-apk` 0.10.0. NDK r27 is too old for compileSdk 37.
 
 ```sh
 rustup target add armv7-linux-androideabi aarch64-linux-android x86_64-linux-android
@@ -328,6 +328,8 @@ cargo install cargo-apk --version 0.10.0 --locked
 
 export ANDROID_HOME="$HOME/Android/Sdk"
 export ANDROID_NDK_HOME="$HOME/Android/android-ndk-r30"
+# cargo-apk 0.10 expects an integer platform directory instead of android-37.2.
+ln -sfn android-37.2 "$ANDROID_HOME/platforms/android-37"
 
 cargo apk build --lib              # debug APK
 cargo apk build --lib --release    # release APK

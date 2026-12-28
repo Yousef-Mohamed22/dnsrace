@@ -9,9 +9,9 @@ is a benchmark and guided-setup app only.
 
 ## Toolchain
 
-- JDK 17
-- Android SDK platform 36, build-tools 36.0.0, platform-tools
-- Android NDK 30.0.16248370 (`r30`), required for compile SDK 36
+- JDK 27
+- Android SDK platform 37.2, build-tools 37.0.0, platform-tools 37.0.3
+- Android NDK 30.0.16248370 (`r30`), required for compile SDK 37
 - Rust targets `armv7-linux-androideabi`, `aarch64-linux-android`,
   `x86_64-linux-android`
 - `cargo-apk` 0.10.0
@@ -23,16 +23,24 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 export ANDROID_NDK_HOME="$HOME/Android/android-ndk-r30"
 ```
 
-NDK r27c tops out at platform 35; cargo-apk rejects API 36 with it. Use r30 or
+`sdkmanager` installs platform 37.2 as `platforms/android-37.2`, while
+`cargo-apk` 0.10 only scans integer platform directories. Link it after
+installation:
+
+```sh
+ln -sfn android-37.2 "$ANDROID_HOME/platforms/android-37"
+```
+
+NDK r27c tops out at platform 35; cargo-apk rejects API 37 with it. Use r30 or
 newer.
 
 ## Build
 
 `[package.metadata.android]` in `Cargo.toml` pins package
 `io.github.yousef_mohamed22.dnsrace`, minSdk 26 (Android 8.0), target and
-compile SDK 36, and the three ABIs in one APK. `target_sdk_version` also
-selects the compiled-against `platforms/android-36/android.jar`; cargo-apk
-0.10 has no separate `compile_sdk` key.
+compile SDK 37, and the three ABIs in one APK. `target_sdk_version` also
+selects the compiled-against `platforms/android-37/android.jar` (linked to
+37.2); cargo-apk 0.10 has no separate `compile_sdk` key.
 
 ```sh
 cargo run -p xtask -- icons

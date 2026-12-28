@@ -15,6 +15,9 @@ All notable changes to dnsrace are listed here.
 
 ### Changed
 
+- Refreshed Cargo dependencies and build tooling to the latest stable releases: Rust **1.101.0**,
+  Ubuntu 26.04, macOS 26 and Windows Server 2025 runners, Java **27**, Android SDK platform 37.2
+  with build-tools 37.0.0, and current GitHub Actions releases. Android targets API 37.
 - Updated the Android packaging guide for 0.9.2, the actual signing fallback and the current
   Rust/xtask build steps. README packaging descriptions now describe `xtask` and `packaging/`
   accurately.
