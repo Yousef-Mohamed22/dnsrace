@@ -23,13 +23,20 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 export ANDROID_NDK_HOME="$HOME/Android/android-ndk-r30"
 ```
 
-`sdkmanager` installs platform 37.2 as `platforms/android-37.2`, while
-`cargo-apk` 0.10 only scans integer platform directories. Link it after
-installation:
+Android CLI (`android sdk`) installs platform 37.2 as `platforms/android-37.2`,
+while `cargo-apk` 0.10 only scans integer platform directories. Install the
+packages and link the platform directory after setup:
 
 ```sh
+android sdk install \
+  platforms/android-37.2 \
+  build-tools/37.0.0 \
+  ndk/30.0.16248370
 ln -sfn android-37.2 "$ANDROID_HOME/platforms/android-37"
 ```
+
+The Android CLI ships with current command-line tools (22.0+); the legacy
+`sdkmanager` command is deprecated.
 
 NDK r27c tops out at platform 35; cargo-apk rejects API 37 with it. Use r30 or
 newer.

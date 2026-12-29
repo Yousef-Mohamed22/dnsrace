@@ -183,22 +183,32 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4.0.4
         with:
-          packages: platform-tools
+          # Install cmdline-tools (which includes the Android CLI); the next
+          # step installs the SDK packages without the deprecated sdkmanager.
+          accept-android-sdk-licenses: false
+          packages: ""
 
       - name: Install Android platform, build tools, and NDK
         run: |
-          sdkmanager --install \
-            "platforms;android-37.2" \
-            "build-tools;37.0.0" \
-            "ndk;30.0.16248370"
-          ln -sfn android-37.2 "$ANDROID_SDK_ROOT/platforms/android-37"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/30.0.16248370" >> "$GITHUB_ENV"
+          android --no-metrics --sdk="$ANDROID_HOME" sdk install \
+            platform-tools \
+            platforms/android-37.2 \
+            build-tools/37.0.0 \
+            ndk/30.0.16248370
+          ln -sfn android-37.2 "$ANDROID_HOME/platforms/android-37"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
 
       - name: Install cargo-apk
         run: cargo install cargo-apk --version 0.10.0 --locked
 
       - name: Build debug APK
-        run: cargo apk build --lib
+        env:
+          # JDK 27 warns when apksigner loads its native library without native access.
+          JAVA_TOOL_OPTIONS: --enable-native-access=ALL-UNNAMED
+        run: |
+          # The setup action still exports the deprecated root variable; cargo-apk warns about it.
+          unset ANDROID_SDK_ROOT
+          cargo apk build --lib
 
       - name: Stage snapshot
         run: |

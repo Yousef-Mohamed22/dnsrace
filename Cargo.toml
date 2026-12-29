@@ -125,7 +125,9 @@ codegen-units = 1
 strip = true
 
 [lib]
-name = "dnsrace"
+# The library needs a distinct name from the `dnsrace` binary: matching names
+# make both targets emit the same Windows PDB (`dnsrace.pdb`).
+name = "dnsrace_lib"
 path = "src/lib.rs"
 crate-type = ["rlib", "cdylib"]
 

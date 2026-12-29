@@ -10,9 +10,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use dnsrace::bench::{Note, Row};
-use dnsrace::engine::{self, RunEvent, RunRequest, RunResult};
-use dnsrace::servers::{Candidate, Protocol};
+use dnsrace_lib::bench::{Note, Row};
+use dnsrace_lib::engine::{self, RunEvent, RunRequest, RunResult};
+use dnsrace_lib::servers::{Candidate, Protocol};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, UdpSocket};
 use tokio::task::JoinHandle;
@@ -252,7 +252,7 @@ pub fn sample_row(id: &str, label: &str, ip: &str, score: f64) -> Row {
         transport: Protocol::Udp,
         addr: Some(format!("{ip}:53").parse().expect("socket address")),
         endpoint: ip.to_string(),
-        category: dnsrace::servers::Category::General,
+        category: dnsrace_lib::servers::Category::General,
         description: String::new(),
         website: String::new(),
         dot_host: None,
