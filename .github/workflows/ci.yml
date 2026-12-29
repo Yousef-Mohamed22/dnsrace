@@ -134,7 +134,9 @@ jobs:
             runner: macos-26-intel
             target: x86_64-apple-darwin
           - name: macos-aarch64
-            runner: macos-26
+            # The native macos-26 arm64 pool can fail acquisition under capacity
+            # pressure; cross-compiling on the macos-26 Intel runner is reliable.
+            runner: macos-26-intel
             target: aarch64-apple-darwin
     runs-on: ${{ matrix.runner }}
     steps:

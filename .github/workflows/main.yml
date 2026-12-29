@@ -119,7 +119,7 @@ jobs:
           - runner: macos-26-intel
             arch: x86_64
             target: x86_64-apple-darwin
-          - runner: macos-26
+          - runner: macos-26-intel
             arch: aarch64
             target: aarch64-apple-darwin
     runs-on: ${{ matrix.runner }}
@@ -137,6 +137,10 @@ jobs:
           key: ${{ matrix.target }}
 
       - name: Build release binary
+        env:
+          # Nightly snapshots favor fast, reliable macOS builds over full LTO.
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: cargo build --release --locked --target "${{ matrix.target }}"
 
       - name: Stage snapshot

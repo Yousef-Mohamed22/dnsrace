@@ -12,6 +12,10 @@ All notable changes to dnsrace are listed here.
 - **Resolver import uses the same endpoint validation as the custom-resolver editor.** Plain
   `address:port` endpoints are accepted, private or malformed encrypted endpoints are skipped,
   and unsupported export versions are rejected with a clear error.
+- **macOS CI and nightly snapshots run reliably on GitHub-hosted runners.** Both macOS
+  architectures use the current macOS 26 Intel image with an explicit cross-compile target,
+  avoiding macOS arm64 runner acquisition failures, and nightly snapshots skip full LTO so
+  builds stay within the hosted runner's resources.
 
 ### Changed
 
