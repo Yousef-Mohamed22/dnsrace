@@ -134,7 +134,9 @@ jobs:
             runner: macos-26-intel
             target: x86_64-apple-darwin
           - name: macos-aarch64
-            runner: macos-26
+            # The native macos-26 arm64 pool can fail acquisition under capacity
+            # pressure; cross-compiling on the macos-26 Intel runner is reliable.
+            runner: macos-26-intel
             target: aarch64-apple-darwin
     runs-on: ${{ matrix.runner }}
     steps:
@@ -171,22 +173,32 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4.0.4
         with:
-          packages: platform-tools
+          # Install cmdline-tools (which includes the Android CLI); the next
+          # step installs the SDK packages without the deprecated sdkmanager.
+          accept-android-sdk-licenses: false
+          packages: ""
       - name: Install Android platform, build tools, and NDK
         run: |
-          sdkmanager --install \
-            "platforms;android-37.2" \
-            "build-tools;37.0.0" \
-            "ndk;30.0.16248370"
-          ln -sfn android-37.2 "$ANDROID_SDK_ROOT/platforms/android-37"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/30.0.16248370" >> "$GITHUB_ENV"
-          echo "$ANDROID_SDK_ROOT/build-tools/37.0.0" >> "$GITHUB_PATH"
+          android --no-metrics --sdk="$ANDROID_HOME" sdk install \
+            platform-tools \
+            platforms/android-37.2 \
+            build-tools/37.0.0 \
+            ndk/30.0.16248370
+          ln -sfn android-37.2 "$ANDROID_HOME/platforms/android-37"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/build-tools/37.0.0" >> "$GITHUB_PATH"
       - name: Install cargo-apk
         run: cargo install cargo-apk --version 0.10.0 --locked
       - name: Build debug APK (arm64)
         # One ABI is enough for the per-push compile check. The nightly snapshot and release
         # workflows build the full armv7/aarch64/x86_64 APK.
-        run: cargo apk build --lib --target aarch64-linux-android
+        env:
+          # JDK 27 warns when apksigner loads its native library without native access.
+          JAVA_TOOL_OPTIONS: --enable-native-access=ALL-UNNAMED
+        run: |
+          # The setup action still exports the deprecated root variable; cargo-apk warns about it.
+          unset ANDROID_SDK_ROOT
+          cargo apk build --lib --target aarch64-linux-android
       - name: Verify APK manifest and native code
         run: |
           version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)"

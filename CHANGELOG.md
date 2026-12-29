@@ -12,6 +12,15 @@ All notable changes to dnsrace are listed here.
 - **Resolver import uses the same endpoint validation as the custom-resolver editor.** Plain
   `address:port` endpoints are accepted, private or malformed encrypted endpoints are skipped,
   and unsupported export versions are rejected with a clear error.
+- **macOS CI and nightly snapshots run reliably on GitHub-hosted runners.** Both macOS
+  architectures use the current macOS 26 Intel image with an explicit cross-compile target,
+  avoiding macOS arm64 runner acquisition failures, and nightly snapshots skip full LTO so
+  builds stay within the hosted runner's resources.
+- **Windows builds no longer warn about a `dnsrace.pdb` output collision.** The library crate is
+  now `dnsrace_lib`, so its Windows symbols do not collide with the `dnsrace` executable's PDB.
+- **Android CI and snapshot builds no longer emit SDK-tooling deprecation warnings.** Workflows
+  install SDK packages with Android CLI instead of deprecated `sdkmanager`, stop exporting
+  `ANDROID_SDK_ROOT`, and enable JDK 27 native access for `apksigner`.
 
 ### Changed
 

@@ -11,10 +11,10 @@ use common::{
     Behavior, closed_udp_port, mock_candidate, run_engine, run_engine_cancelled, sample_row,
     spawn_mock, spawn_tcp_mock, tcp_stub,
 };
-use dnsrace::bench::{Note, SecurityStatus};
-use dnsrace::engine::{self, RunEvent, RunRequest, Stage};
-use dnsrace::report;
-use dnsrace::servers::{Candidate, Family, Protocol};
+use dnsrace_lib::bench::{Note, SecurityStatus};
+use dnsrace_lib::engine::{self, RunEvent, RunRequest, Stage};
+use dnsrace_lib::report;
+use dnsrace_lib::servers::{Candidate, Family, Protocol};
 
 fn request(candidates: Vec<Candidate>, protocol: Protocol, wait_ms: u64) -> RunRequest {
     RunRequest {
@@ -29,12 +29,15 @@ fn request(candidates: Vec<Candidate>, protocol: Protocol, wait_ms: u64) -> RunR
         include_system: false,
         include_nearby: false,
         environment: None,
-        profile: dnsrace::profile::Profile::Balanced,
-        depth: dnsrace::profile::TestDepth::BALANCED,
+        profile: dnsrace_lib::profile::Profile::Balanced,
+        depth: dnsrace_lib::profile::TestDepth::BALANCED,
     }
 }
 
-fn find<'a>(result: &'a dnsrace::engine::RunResult, label: &str) -> &'a dnsrace::bench::Row {
+fn find<'a>(
+    result: &'a dnsrace_lib::engine::RunResult,
+    label: &str,
+) -> &'a dnsrace_lib::bench::Row {
     result
         .rows
         .iter()

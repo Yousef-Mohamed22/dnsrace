@@ -6,8 +6,8 @@
 
 fn main() -> std::process::ExitCode {
     let args: Vec<String> = std::env::args().collect();
-    if dnsrace::cli::requested(&args) {
-        return match dnsrace::cli::run(&args) {
+    if dnsrace_lib::cli::requested(&args) {
+        return match dnsrace_lib::cli::run(&args) {
             Ok(()) => std::process::ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("dnsrace: {error}");
@@ -15,7 +15,7 @@ fn main() -> std::process::ExitCode {
             }
         };
     }
-    match dnsrace::gui::run() {
+    match dnsrace_lib::gui::run() {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
             // The window could not be opened. There is no terminal interface, but printing the
